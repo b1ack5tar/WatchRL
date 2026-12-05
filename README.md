@@ -1,8 +1,8 @@
 # WatchRL
 
-**Watch reinforcement learning come alive — an interactive, Glass-Box RL visualization studio running 100% in the browser.**
+**English** | [简体中文](./README.zh-CN.md) · [Live Demo](https://b1ack5tar.github.io/WatchRL/)
 
-**用「透视大脑」的方式看懂强化学习 —— 纯前端 60fps 实时交互式强化学习可视化实验台。**
+**Watch reinforcement learning come alive — an interactive, Glass-Box RL visualization studio running 100% in the browser.**
 
 ---
 
@@ -13,7 +13,7 @@ Most RL tutorials show static reward plots after training finishes. **WatchRL** 
 - **Zero backend, zero setup** — Pure TypeScript RL engine (exact Beta-Bernoulli sampling, Tabular TD Control, and a from-scratch MLP + Adam neural network) running smoothly at 60fps right in the browser.
 - **Glass-Box Brain Inspector** — See live decision equations, color-coded Bellman updates, Q-value heatmaps, 4-direction Q-splits, TD-error ripples, and live neural activations & synapse weights.
 - **Direct Manipulation** — Click slot machines to compete against AI, paint walls/cliffs/mud/treasures *mid-training*, and physically **poke** a neural-controlled CartPole to watch it recover.
-- **Bilingual UI (中 / EN)** — Switch instantaneously between English and Chinese.
+- **Bilingual UI (EN / 中文)** — Switch instantaneously between English and Chinese inside the app.
 
 ---
 
@@ -64,13 +64,13 @@ npm test
 
 The test suite verifies exact Beta PDF normalization, Bandit regret convergence, Sutton & Barto CliffWalking Q-Learning vs. SARSA policy divergence, discount factor $\gamma$ policy switching, and reliable CartPole convergence for both REINFORCE + Baseline and Double DQN.
 
-### Build for Production
+### Build & GitHub Pages Deployment
 
 ```bash
 npm run build
 ```
 
-The production bundle is output to `dist/` with relative asset paths (`base: './'`), ready to host on any static web server.
+An automated GitHub Actions workflow is included at [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). With **Settings → Pages → Source: GitHub Actions** enabled, every push to `main` automatically tests, builds, and deploys to `https://b1ack5tar.github.io/WatchRL/`.
 
 ---
 
@@ -87,7 +87,7 @@ src/
 │   └── cartpoleAgents.ts# REINFORCE + Value Baseline & Double DQN with Experience Replay
 ├── labs/                # Interactive Canvas/SVG visualizations for all 3 labs
 ├── components/          # Header, Agent-Environment RL Loop Banner, SVG LineChart, ParamSlider
-├── i18n/                # Instant bilingual Chinese / English copy
+├── i18n/                # Instant bilingual English / Chinese copy
 └── styles/              # Warm-paper scientific design tokens & Vanilla CSS
 ```
 

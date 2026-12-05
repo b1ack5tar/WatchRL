@@ -1,8 +1,10 @@
 # WatchRL
 
-**English** | [简体中文](./README.zh-CN.md) · [Live Demo](https://b1ack5tar.github.io/WatchRL/)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Launch-0F766E?style=for-the-badge)](https://b1ack5tar.github.io/WatchRL/)
+[![English](https://img.shields.io/badge/English-1C1917?style=for-the-badge)](./README.md)
+[![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-2563EB?style=for-the-badge)](./README.zh-CN.md)
 
-**Watch reinforcement learning come alive — an interactive, Glass-Box RL visualization studio running 100% in the browser.**
+Watch reinforcement learning come alive — an interactive, Glass-Box RL visualization studio running 100% in the browser.
 
 ---
 
@@ -90,7 +92,3 @@ src/
 ├── i18n/                # Instant bilingual English / Chinese copy
 └── styles/              # Warm-paper scientific design tokens & Vanilla CSS
 ```
-
-## License
-
-[MIT](./LICENSE)

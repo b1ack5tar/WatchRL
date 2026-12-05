@@ -1,8 +1,10 @@
 # WatchRL
 
-[English](./README.md) | **简体中文** · [在线体验](https://b1ack5tar.github.io/WatchRL/)
+[![在线体验](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E4%BD%93%E9%AA%8C-%E7%AB%8B%E5%8D%B3%E6%89%93%E5%BC%80-0F766E?style=for-the-badge)](https://b1ack5tar.github.io/WatchRL/)
+[![English](https://img.shields.io/badge/English-2563EB?style=for-the-badge)](./README.md)
+[![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-1C1917?style=for-the-badge)](./README.zh-CN.md)
 
-**用「透视大脑」的方式看懂强化学习 —— 纯前端 60fps 实时交互式强化学习可视化实验台。**
+用「透视大脑」的方式看懂强化学习 —— 纯前端 60fps 实时交互式强化学习可视化实验台。
 
 ---
 
@@ -90,7 +92,3 @@ src/
 ├── i18n/                # 中英双语文案与上下文
 └── styles/              # 暖纸科学期刊视觉 Design Tokens 与纯 CSS 样式
 ```
-
-## 开源协议
-
-[MIT](./LICENSE)

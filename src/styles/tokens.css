@@ -1,0 +1,59 @@
+:root {
+  /* Archival Warm-Paper Surface Palette */
+  --bg-page: #f5f2eb;
+  --bg-surface: #ffffff;
+  --bg-well: #efece3;
+  --bg-canvas: #faf8f4;
+  --bg-subtle: #f8f6f0;
+
+  /* Precision Ink Hierarchy */
+  --ink-primary: #1c1917;
+  --ink-secondary: #57534e;
+  --ink-muted: #8a8277;
+  --ink-faint: #b8b0a4;
+
+  /* Hairlines & Tactile Borders */
+  --border-subtle: #e5e0d5;
+  --border-strong: #d2cabd;
+  --border-focus: #1c1917;
+
+  /* Consistent Semantic RL Palette */
+  --rl-exploit: #0f766e;
+  --rl-exploit-bright: #10b981;
+  --rl-exploit-soft: rgba(15, 118, 110, 0.11);
+
+  --rl-explore: #b45309;
+  --rl-explore-bright: #f59e0b;
+  --rl-explore-soft: rgba(217, 119, 6, 0.13);
+
+  --rl-danger: #be123c;
+  --rl-danger-bright: #e11d48;
+  --rl-danger-soft: rgba(225, 29, 72, 0.1);
+
+  --rl-agent: #1d4ed8;
+  --rl-agent-bright: #2563eb;
+  --rl-agent-soft: rgba(29, 78, 216, 0.1);
+
+  /* Algorithm Series Colors */
+  --algo-eps: #c2410c;
+  --algo-ucb: #1d4ed8;
+  --algo-thompson: #0f766e;
+  --algo-q: #1d4ed8;
+  --algo-sarsa: #0f766e;
+
+  /* Typography */
+  --font-serif: 'Newsreader', Georgia, 'Songti SC', serif;
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgba(28, 25, 23, 0.04), 0 8px 24px -14px rgba(28, 25, 23, 0.08);
+  --shadow-btn: 0 1px 2px rgba(28, 25, 23, 0.07);
+  --shadow-popover: 0 12px 32px -10px rgba(28, 25, 23, 0.14);
+
+  /* Radii & Spacing */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+}

@@ -88,7 +88,7 @@ src/
 │   ├── cartpole.ts      # CartPole-v1 2D physics with external poke impulse
 │   └── cartpoleAgents.ts# REINFORCE + Value Baseline & Double DQN with Experience Replay
 ├── labs/                # Interactive Canvas/SVG visualizations for all 3 labs
-├── components/          # Header, Agent-Environment RL Loop Banner, SVG LineChart, ParamSlider
+├── components/          # Header, RL Loop Banner, interactive hover-crosshair oscilloscope LineChart, filled ParamSlider
 ├── i18n/                # Instant bilingual English / Chinese copy
-└── styles/              # Warm-paper scientific design tokens & Vanilla CSS
+└── styles/              # Architectural daylight deck + deep optical viewport design tokens & Vanilla CSS
 ```

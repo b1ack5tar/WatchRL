@@ -88,7 +88,7 @@ src/
 │   ├── cartpole.ts      # CartPole-v1 二维物理引擎与外部戳杆扰动
 │   └── cartpoleAgents.ts# REINFORCE + 价值基线 与 Double DQN + 经验回放池
 ├── labs/                # 三大实验的 Canvas / SVG 交互式可视化界面
-├── components/          # 顶部导航、RL 核心闭环导览、SVG 折线图、超参数滑块
+├── components/          # 顶部导航、RL 闭环导览、支持悬停读数的示波器折线图、进度轨道滑块
 ├── i18n/                # 中英双语文案与上下文
-└── styles/              # 暖纸科学期刊视觉 Design Tokens 与纯 CSS 样式
+└── styles/              # 矿石白工业台面 + 深色光学视口 Design Tokens 与纯 CSS 样式
 ```

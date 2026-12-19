@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   FastForward,
   Lock,
   Pause,
@@ -140,18 +141,26 @@ export const CartPoleLab: React.FC = () => {
     {
       id: 'raw',
       label: t.cartpole.chartSurvival,
-      color: '#1D4ED8',
-      opacity: 0.32,
-      strokeWidth: 1.4,
+      color: '#38BDF8',
+      opacity: 0.36,
+      strokeWidth: 1.3,
+      areaFill: false,
       points: history.map((h) => ({ x: h.episode, y: h.steps })),
     },
     {
       id: 'avg',
       label: t.cartpole.chartAvg20,
-      color: '#0F766E',
+      color: '#34D399',
       strokeWidth: 2.5,
+      areaFill: true,
       points: history.map((h, i) => ({ x: h.episode, y: avg20[i] })),
     },
+  ];
+
+  const expList: ('watchEvolution' | 'instantMastery' | 'compareDQN')[] = [
+    'watchEvolution',
+    'instantMastery',
+    'compareDQN',
   ];
 
   return (
@@ -187,7 +196,7 @@ export const CartPoleLab: React.FC = () => {
         {/* LEFT STAGE COLUMN */}
         <div className="stage-column">
           <div className="panel">
-            {/* Transport Bar */}
+            {/* Transport Control Bar */}
             <div className="control-bar">
               <div className="control-group">
                 <button
@@ -261,69 +270,78 @@ export const CartPoleLab: React.FC = () => {
               </div>
             </div>
 
-            {/* Key Score Strip */}
-            <div className="stat-strip" style={{ marginBottom: 12 }}>
-              <div className="stat-cell">
-                <div className="stat-label">{t.gridworld.statsEpisode}</div>
-                <div className="stat-num">{telemetry.episode}</div>
+            {/* Unified Hairline Telemetry Bar */}
+            <div className="metric-strip" style={{ marginBottom: 14 }}>
+              <div className="metric-cell">
+                <div className="metric-label">{t.gridworld.statsEpisode}</div>
+                <div className="metric-num">{telemetry.episode}</div>
               </div>
-              <div className="stat-cell">
-                <div className="stat-label">{t.cartpole.currentSteps}</div>
-                <div className="stat-num">{telemetry.currentEpSteps}</div>
+              <div className="metric-cell">
+                <div className="metric-label">{t.cartpole.currentSteps}</div>
+                <div className="metric-num">{telemetry.currentEpSteps}</div>
               </div>
-              <div className="stat-cell">
-                <div className="stat-label">{t.cartpole.bestSteps}</div>
-                <div className="stat-num" style={{ color: 'var(--rl-exploit)' }}>
+              <div className="metric-cell">
+                <div className="metric-label">{t.cartpole.bestSteps}</div>
+                <div className="metric-num" style={{ color: 'var(--rl-exploit)' }}>
                   {telemetry.bestSteps}
                 </div>
               </div>
-              <div className="stat-cell">
-                <div className="stat-label">{t.cartpole.avg20Steps}</div>
-                <div className="stat-num" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div className="metric-cell">
+                <div className="metric-label">{t.cartpole.avg20Steps}</div>
+                <div className="metric-num">
                   {telemetry.avgLast20.toFixed(0)}
                   {isMastered && <span className="badge badge-exploit">{t.cartpole.masteredBadge}</span>}
                 </div>
               </div>
             </div>
 
-            {/* 60fps CartPole Physics Stage */}
-            <div className="cartpole-stage-well">
-              <CartPoleCanvas telemetry={telemetry} />
-            </div>
-
-            {/* Interactive Poke Bar */}
-            <div className="poke-bar">
-              <div className="control-group">
-                <button
-                  id="cp-poke-left"
-                  type="button"
-                  className="btn btn-amber"
-                  onClick={() => handlePoke(-1)}
-                >
-                  <Wind size={14} />
-                  {t.cartpole.pokeLeft}
-                </button>
-                <button
-                  id="cp-poke-right"
-                  type="button"
-                  className="btn btn-amber"
-                  onClick={() => handlePoke(1)}
-                >
-                  <Wind size={14} />
-                  {t.cartpole.pokeRight}
-                </button>
+            {/* Unified Deep Optical Physics Chamber + Docked Poke Bar */}
+            <div className="optical-viewport">
+              <div className="optical-viewport-bar">
+                <span className="optical-label">
+                  <span className={`live-dot ${running ? '' : 'paused'}`} />
+                  CARTPOLE-V1 · 50HZ PHYSICS CHAMBER
+                </span>
+                <span className="mono" style={{ fontSize: 11, color: '#94a3b8' }}>
+                  ±12° / ±2.4m
+                </span>
               </div>
-              <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{t.cartpole.pokeHint}</span>
+
+              <CartPoleCanvas telemetry={telemetry} />
+
+              <div className="poke-dock">
+                <div className="control-group">
+                  <button
+                    id="cp-poke-left"
+                    type="button"
+                    className="btn-poke"
+                    onClick={() => handlePoke(-1)}
+                  >
+                    <Wind size={13} />
+                    {t.cartpole.pokeLeft}
+                  </button>
+                  <button
+                    id="cp-poke-right"
+                    type="button"
+                    className="btn-poke"
+                    onClick={() => handlePoke(1)}
+                  >
+                    <Wind size={13} />
+                    {t.cartpole.pokeRight}
+                  </button>
+                </div>
+                <span style={{ fontSize: 11.5, color: '#94a3b8' }}>{t.cartpole.pokeHint}</span>
+              </div>
             </div>
           </div>
 
-          {/* Survival Steps Chart */}
-          <div className="panel">
+          {/* Oscilloscope Survival Chart */}
+          <div className="panel panel-tight">
             <LineChart
               title={t.cartpole.chartSurvival}
               series={chartSeries}
               yMin={0}
-              referenceLine={{ y: 200, label: '200-step milestone', color: '#0F766E' }}
+              referenceLine={{ y: 200, label: t.cartpole.milestoneLabel, color: '#34D399' }}
               formatY={(v) => v.toFixed(0)}
             />
           </div>
@@ -337,7 +355,7 @@ export const CartPoleLab: React.FC = () => {
             <div className="panel-header">
               <h3 className="panel-title">{t.cartpole.paramsHeading}</h3>
             </div>
-            <p className="panel-subtitle" style={{ margin: '0 0 12px', lineHeight: 1.45 }}>
+            <p className="panel-subtitle" style={{ margin: '0 0 12px' }}>
               {algo === 'policy-gradient' ? t.cartpole.algoPGDesc : t.cartpole.algoDQNDesc}
             </p>
             <div className="param-list">
@@ -409,15 +427,18 @@ export const CartPoleLab: React.FC = () => {
               </h3>
             </div>
             <div className="experiment-list">
-              {(['watchEvolution', 'instantMastery', 'compareDQN'] as const).map((expKey) => (
+              {expList.map((expKey, i) => (
                 <button
                   key={expKey}
                   type="button"
                   className={`experiment-btn ${activeExperiment === expKey ? 'active' : ''}`}
                   onClick={() => applyExperiment(expKey)}
                 >
-                  <span>{t.cartpole.experiments[expKey].label}</span>
-                  <Play size={13} />
+                  <span className="experiment-btn-left">
+                    <span className="experiment-idx">0{i + 1}</span>
+                    <span>{t.cartpole.experiments[expKey].label}</span>
+                  </span>
+                  <ArrowRight size={13} />
                 </button>
               ))}
             </div>

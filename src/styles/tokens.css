@@ -1,59 +1,78 @@
 :root {
-  /* Archival Warm-Paper Surface Palette */
-  --bg-page: #f5f2eb;
+  /* Architectural Mineral Deck (Daylight Hardware Aesthetic) */
+  --bg-page: #f2f1ec;
   --bg-surface: #ffffff;
-  --bg-well: #efece3;
-  --bg-canvas: #faf8f4;
-  --bg-subtle: #f8f6f0;
+  --bg-well: #eae8e1;
+  --bg-subtle: #f7f6f2;
 
-  /* Precision Ink Hierarchy */
-  --ink-primary: #1c1917;
-  --ink-secondary: #57534e;
-  --ink-muted: #8a8277;
-  --ink-faint: #b8b0a4;
+  /* Deep Optical Instrument Viewports (Canvas / Oscilloscope / Formula Terminal) */
+  --scope-bg: #0e1218;
+  --scope-bg-elevated: #141922;
+  --scope-bg-card: #171d27;
+  --scope-border: rgba(255, 255, 255, 0.08);
+  --scope-border-strong: rgba(255, 255, 255, 0.14);
+  --scope-ink: #f1f5f9;
+  --scope-ink-secondary: #94a3b8;
+  --scope-ink-muted: #64748b;
+
+  /* Precision Ink Hierarchy (Daylight Deck) */
+  --ink-primary: #14161a;
+  --ink-secondary: #4b5059;
+  --ink-muted: #7c828d;
+  --ink-faint: #aeb4be;
 
   /* Hairlines & Tactile Borders */
-  --border-subtle: #e5e0d5;
-  --border-strong: #d2cabd;
-  --border-focus: #1c1917;
+  --border-subtle: rgba(20, 22, 26, 0.08);
+  --border-strong: rgba(20, 22, 26, 0.16);
+  --border-focus: #14161a;
 
   /* Consistent Semantic RL Palette */
-  --rl-exploit: #0f766e;
+  --rl-exploit: #0d9488;
   --rl-exploit-bright: #10b981;
-  --rl-exploit-soft: rgba(15, 118, 110, 0.11);
+  --rl-exploit-glow: #34d399;
+  --rl-exploit-soft: rgba(13, 148, 136, 0.11);
 
-  --rl-explore: #b45309;
+  --rl-explore: #d97706;
   --rl-explore-bright: #f59e0b;
-  --rl-explore-soft: rgba(217, 119, 6, 0.13);
+  --rl-explore-glow: #fbbf24;
+  --rl-explore-soft: rgba(245, 158, 11, 0.13);
 
-  --rl-danger: #be123c;
-  --rl-danger-bright: #e11d48;
-  --rl-danger-soft: rgba(225, 29, 72, 0.1);
+  --rl-danger: #e11d48;
+  --rl-danger-bright: #f43f5e;
+  --rl-danger-glow: #fb7185;
+  --rl-danger-soft: rgba(225, 29, 72, 0.11);
 
-  --rl-agent: #1d4ed8;
-  --rl-agent-bright: #2563eb;
-  --rl-agent-soft: rgba(29, 78, 216, 0.1);
+  --rl-agent: #2563eb;
+  --rl-agent-bright: #38bdf8;
+  --rl-agent-glow: #60a5fa;
+  --rl-agent-soft: rgba(37, 99, 235, 0.1);
 
-  /* Algorithm Series Colors */
-  --algo-eps: #c2410c;
-  --algo-ucb: #1d4ed8;
-  --algo-thompson: #0f766e;
-  --algo-q: #1d4ed8;
-  --algo-sarsa: #0f766e;
+  /* Algorithm Series Colors (High-Luminance for Dark Scopes) */
+  --algo-eps: #fb923c;
+  --algo-ucb: #38bdf8;
+  --algo-thompson: #34d399;
+  --algo-q: #38bdf8;
+  --algo-sarsa: #34d399;
 
   /* Typography */
-  --font-serif: 'Newsreader', Georgia, 'Songti SC', serif;
+  --font-serif: 'Newsreader', Georgia, 'Noto Serif SC', serif;
   --font-sans: 'Plus Jakarta Sans', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Elevation */
-  --shadow-card: 0 1px 2px rgba(28, 25, 23, 0.04), 0 8px 24px -14px rgba(28, 25, 23, 0.08);
-  --shadow-btn: 0 1px 2px rgba(28, 25, 23, 0.07);
-  --shadow-popover: 0 12px 32px -10px rgba(28, 25, 23, 0.14);
+  /* Machined Elevation & Shadows */
+  --shadow-card:
+    0 1px 1px rgba(15, 23, 42, 0.03),
+    0 4px 12px -4px rgba(15, 23, 42, 0.05),
+    0 14px 32px -16px rgba(15, 23, 42, 0.08);
+  --shadow-scope:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 12px 32px -14px rgba(9, 13, 22, 0.55);
+  --shadow-btn: 0 1px 2px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --shadow-btn-dark: 0 2px 6px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 
-  /* Radii & Spacing */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  /* Radii */
+  --radius-sm: 7px;
+  --radius-md: 11px;
+  --radius-lg: 16px;
   --radius-pill: 999px;
 }

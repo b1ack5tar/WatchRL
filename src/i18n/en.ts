@@ -188,6 +188,8 @@ export interface Translations {
     lossLabel: string;
     chartSurvival: string;
     chartAvg20: string;
+    milestoneLabel: string;
+    synapseLegend: string;
     paramsHeading: string;
     lrLabel: string;
     lrHint: string;
@@ -285,7 +287,7 @@ export const en: Translations = {
     trueProb: 'True p',
     estMean: 'Est. Q(a)',
     ucbBonus: '+ Bonus',
-    sampledTheta: 'Sample θ̃',
+    sampledTheta: 'Sample θ',
     pulls: 'pulls',
     optimalBadge: 'BEST',
     humanTitle: 'Your Manual Score',
@@ -441,6 +443,8 @@ export const en: Translations = {
     lossLabel: 'Update Loss',
     chartSurvival: 'Episode Survival Steps (max 500)',
     chartAvg20: '20-ep Moving Avg',
+    milestoneLabel: '200-step milestone',
+    synapseLegend: '+Excitatory / −Inhibitory',
     paramsHeading: 'Neural RL Knobs',
     lrLabel: 'Learning Rate',
     lrHint: 'Adam optimizer step size. Too high causes instability; too low learns slowly.',

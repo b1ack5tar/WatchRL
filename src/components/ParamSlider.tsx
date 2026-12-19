@@ -25,8 +25,10 @@ export const ParamSlider: React.FC<ParamSliderProps> = ({
   disabled,
   onChange,
 }) => {
+  const pct = max > min ? Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100)) : 0;
+
   return (
-    <div className="param-item" style={{ opacity: disabled ? 0.55 : 1 }}>
+    <div className="param-item" style={{ opacity: disabled ? 0.5 : 1 }}>
       <div className="param-top">
         <label className="param-label" htmlFor={id}>
           {label}
@@ -42,6 +44,7 @@ export const ParamSlider: React.FC<ParamSliderProps> = ({
         step={step}
         value={value}
         disabled={disabled}
+        style={{ '--slider-pct': `${pct.toFixed(1)}%` } as React.CSSProperties}
         onChange={(e) => onChange(parseFloat(e.target.value))}
       />
       {hint && <span className="param-hint">{hint}</span>}

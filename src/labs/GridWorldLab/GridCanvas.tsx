@@ -28,14 +28,14 @@ interface GridCanvasProps {
   compact?: boolean;
 }
 
-function qToColor(q: number, alphaScale = 0.42): string {
+function qToDarkColor(q: number, alphaScale = 0.44): string {
   if (Math.abs(q) < 0.05) return 'rgba(0,0,0,0)';
   if (q > 0) {
     const t = Math.min(1, q / 24);
-    return `rgba(16, 185, 129, ${(0.08 + t * alphaScale).toFixed(3)})`;
+    return `rgba(16, 185, 129, ${(0.09 + t * alphaScale).toFixed(3)})`;
   }
-  const t = Math.min(1, Math.abs(q) / 40);
-  return `rgba(225, 29, 72, ${(0.07 + t * alphaScale).toFixed(3)})`;
+  const t = Math.min(1, Math.abs(q) / 42);
+  return `rgba(244, 63, 94, ${(0.08 + t * alphaScale).toFixed(3)})`;
 }
 
 export const GridCanvas: React.FC<GridCanvasProps> = ({
@@ -68,70 +68,107 @@ export const GridCanvas: React.FC<GridCanvasProps> = ({
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    // Clear board
-    ctx.fillStyle = '#FAF8F4';
+    // Deep obsidian tactical backdrop
+    ctx.fillStyle = '#090C11';
     ctx.fillRect(0, 0, logicalW, logicalH);
 
-    // 1. Draw cells, heatmaps, and Q-triangles
+    const gap = 1.5;
+
+    // 1. Render cells, terrain, heatmaps, Q-triangles, arrows
     for (let r = 0; r < env.rows; r++) {
       for (let c = 0; c < env.cols; c++) {
         const x = c * cellSize;
         const y = r * cellSize;
+        const tx = x + gap;
+        const ty = y + gap;
+        const ts = cellSize - gap * 2;
+        const rad = 5;
         const type = env.cells[r][c];
 
-        // Base terrain fill
+        // Tile base surface
+        ctx.beginPath();
+        ctx.roundRect(tx, ty, ts, ts, rad);
         if (type === 'wall') {
-          ctx.fillStyle = '#38332E';
-          ctx.fillRect(x, y, cellSize, cellSize);
-          ctx.fillStyle = 'rgba(255,255,255,0.06)';
-          ctx.fillRect(x + 3, y + 3, cellSize - 6, 4);
-        } else if (type === 'cliff') {
-          ctx.fillStyle = '#FDECEF';
-          ctx.fillRect(x, y, cellSize, cellSize);
-          // Subtle diagonal hazard stripes
-          ctx.save();
+          const grad = ctx.createLinearGradient(tx, ty, tx, ty + ts);
+          grad.addColorStop(0, '#333C4B');
+          grad.addColorStop(1, '#1E242E');
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          // Recessed architectural inset
+          ctx.fillStyle = 'rgba(0,0,0,0.22)';
           ctx.beginPath();
-          ctx.rect(x, y, cellSize, cellSize);
+          ctx.roundRect(tx + 5, ty + 5, ts - 10, ts - 10, 3);
+          ctx.fill();
+        } else if (type === 'cliff') {
+          ctx.fillStyle = '#241017';
+          ctx.fill();
+          // Crisp crimson hazard chevrons clipped to tile
+          ctx.save();
           ctx.clip();
-          ctx.strokeStyle = 'rgba(225, 29, 72, 0.22)';
-          ctx.lineWidth = 3;
-          for (let k = -cellSize; k < cellSize * 2; k += 11) {
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.34)';
+          ctx.lineWidth = 2.6;
+          for (let k = -ts; k < ts * 2; k += 10) {
             ctx.beginPath();
-            ctx.moveTo(x + k, y);
-            ctx.lineTo(x + k - cellSize, y + cellSize);
+            ctx.moveTo(tx + k, ty);
+            ctx.lineTo(tx + k - ts, ty + ts);
             ctx.stroke();
           }
           ctx.restore();
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(tx, ty, ts, ts, rad);
+          ctx.stroke();
         } else if (type === 'mud') {
-          ctx.fillStyle = '#EFE3CF';
-          ctx.fillRect(x, y, cellSize, cellSize);
+          ctx.fillStyle = '#251E15';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(217, 119, 6, 0.25)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
         } else if (type === 'goal') {
-          ctx.fillStyle = '#D1FAE5';
-          ctx.fillRect(x, y, cellSize, cellSize);
+          ctx.fillStyle = '#0D2923';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
         } else if (type === 'gem') {
-          ctx.fillStyle = '#FEF3C7';
-          ctx.fillRect(x, y, cellSize, cellSize);
+          ctx.fillStyle = '#29200F';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
         } else {
-          ctx.fillStyle = '#FAF8F4';
-          ctx.fillRect(x, y, cellSize, cellSize);
+          ctx.fillStyle = '#141A24';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.045)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
         }
 
         const isWalkable = type !== 'wall' && type !== 'cliff' && type !== 'goal' && type !== 'gem';
 
-        // X-Ray Layer: 4-Way Q Triangles OR State Value Heatmap
+        // X-Ray Overlays: 4-Way Q-Triangles OR Value Heatmap
         if (isWalkable) {
           const q = agent.getQ(r, c);
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(tx, ty, ts, ts, rad);
+          ctx.clip();
+
           if (layers.qTriangles) {
             const cx = x + cellSize / 2;
             const cy = y + cellSize / 2;
             const tris: [number, [number, number], [number, number]][] = [
-              [0, [x, y], [x + cellSize, y]], // Up
-              [1, [x + cellSize, y], [x + cellSize, y + cellSize]], // Right
-              [2, [x + cellSize, y + cellSize], [x, y + cellSize]], // Down
-              [3, [x, y + cellSize], [x, y]], // Left
+              [0, [tx, ty], [tx + ts, ty]],
+              [1, [tx + ts, ty], [tx + ts, ty + ts]],
+              [2, [tx + ts, ty + ts], [tx, ty + ts]],
+              [3, [tx, ty + ts], [tx, ty]],
             ];
             for (const [a, p1, p2] of tris) {
-              ctx.fillStyle = qToColor(q[a], 0.56);
+              ctx.fillStyle = qToDarkColor(q[a], 0.56);
               ctx.beginPath();
               ctx.moveTo(cx, cy);
               ctx.lineTo(p1[0], p1[1]);
@@ -139,32 +176,35 @@ export const GridCanvas: React.FC<GridCanvasProps> = ({
               ctx.closePath();
               ctx.fill();
             }
-            // Faint diagonal dividers
-            ctx.strokeStyle = 'rgba(28, 25, 23, 0.08)';
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
             ctx.lineWidth = 0.8;
             ctx.beginPath();
-            ctx.moveTo(x, y);
-            ctx.lineTo(x + cellSize, y + cellSize);
-            ctx.moveTo(x + cellSize, y);
-            ctx.lineTo(x, y + cellSize);
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(tx + ts, ty + ts);
+            ctx.moveTo(tx + ts, ty);
+            ctx.lineTo(tx, ty + ts);
             ctx.stroke();
           } else if (layers.heatmap) {
             const v = agent.getStateValue(r, c);
-            ctx.fillStyle = qToColor(v, 0.48);
-            ctx.fillRect(x, y, cellSize, cellSize);
+            ctx.fillStyle = qToDarkColor(v, 0.48);
+            ctx.fillRect(tx, ty, ts, ts);
           }
 
-          // X-Ray Layer: TD-Error Pulse Ripples
+          ctx.restore();
+
+          // X-Ray Layer: TD-Error Pulse Ring
           if (layers.ripples) {
             const pulse = agent.tdPulses[agent.idx(r, c)];
             if (Math.abs(pulse) > 0.04) {
-              const alpha = Math.min(0.65, Math.abs(pulse) * 0.65);
+              const alpha = Math.min(0.8, Math.abs(pulse) * 0.8);
               ctx.strokeStyle =
                 pulse > 0
-                  ? `rgba(16, 185, 129, ${alpha.toFixed(2)})`
-                  : `rgba(225, 29, 72, ${alpha.toFixed(2)})`;
-              ctx.lineWidth = 2.6;
-              ctx.strokeRect(x + 3, y + 3, cellSize - 6, cellSize - 6);
+                  ? `rgba(52, 211, 153, ${alpha.toFixed(2)})`
+                  : `rgba(251, 113, 133, ${alpha.toFixed(2)})`;
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.roundRect(tx + 2, ty + 2, ts - 4, ts - 4, 4);
+              ctx.stroke();
             }
           }
         }
@@ -174,58 +214,84 @@ export const GridCanvas: React.FC<GridCanvasProps> = ({
         const cy = y + cellSize / 2;
 
         if (type === 'goal') {
-          // Faceted emerald treasure diamond
-          const rad = cellSize * 0.24;
-          ctx.fillStyle = '#0F766E';
+          // Luminous emerald radial aura
+          const glow = ctx.createRadialGradient(cx, cy - 2, 2, cx, cy - 2, cellSize * 0.42);
+          glow.addColorStop(0, 'rgba(52, 211, 153, 0.42)');
+          glow.addColorStop(1, 'rgba(52, 211, 153, 0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(tx, ty, ts, ts);
+
+          const dr = cellSize * 0.22;
+          ctx.fillStyle = '#10B981';
           ctx.beginPath();
-          ctx.moveTo(cx, cy - rad - 3);
-          ctx.lineTo(cx + rad, cy - 3);
-          ctx.lineTo(cx, cy + rad - 3);
-          ctx.lineTo(cx - rad, cy - 3);
+          ctx.moveTo(cx, cy - dr - 3);
+          ctx.lineTo(cx + dr, cy - 3);
+          ctx.lineTo(cx, cy + dr - 3);
+          ctx.lineTo(cx - dr, cy - 3);
           ctx.closePath();
           ctx.fill();
-          ctx.fillStyle = '#34D399';
+
+          // Specular facet
+          ctx.fillStyle = '#A7F3D0';
           ctx.beginPath();
-          ctx.moveTo(cx, cy - rad - 3);
-          ctx.lineTo(cx + rad * 0.5, cy - 3);
+          ctx.moveTo(cx, cy - dr - 3);
+          ctx.lineTo(cx + dr * 0.48, cy - 3);
           ctx.lineTo(cx, cy - 3);
           ctx.closePath();
           ctx.fill();
-          ctx.fillStyle = '#065F46';
-          ctx.font = `700 ${compact ? 9 : 10.5}px "JetBrains Mono", monospace`;
+
+          ctx.fillStyle = '#6EE7B7';
+          ctx.font = `700 ${compact ? 8.5 : 10}px "JetBrains Mono", monospace`;
           ctx.textAlign = 'center';
           ctx.fillText('+30', cx, y + cellSize - 5);
         } else if (type === 'gem') {
-          const rad = cellSize * 0.2;
-          ctx.fillStyle = '#D97706';
+          const glow = ctx.createRadialGradient(cx, cy - 2, 2, cx, cy - 2, cellSize * 0.4);
+          glow.addColorStop(0, 'rgba(251, 191, 36, 0.36)');
+          glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(tx, ty, ts, ts);
+
+          const dr = cellSize * 0.19;
+          ctx.fillStyle = '#F59E0B';
           ctx.beginPath();
-          ctx.moveTo(cx, cy - rad - 3);
-          ctx.lineTo(cx + rad, cy - 3);
-          ctx.lineTo(cx, cy + rad - 3);
-          ctx.lineTo(cx - rad, cy - 3);
+          ctx.moveTo(cx, cy - dr - 3);
+          ctx.lineTo(cx + dr, cy - 3);
+          ctx.lineTo(cx, cy + dr - 3);
+          ctx.lineTo(cx - dr, cy - 3);
           ctx.closePath();
           ctx.fill();
-          ctx.fillStyle = '#92400E';
-          ctx.font = `700 ${compact ? 9 : 10.5}px "JetBrains Mono", monospace`;
+
+          ctx.fillStyle = '#FEF3C7';
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - dr - 3);
+          ctx.lineTo(cx + dr * 0.48, cy - 3);
+          ctx.lineTo(cx, cy - 3);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#FCD34D';
+          ctx.font = `700 ${compact ? 8.5 : 10}px "JetBrains Mono", monospace`;
           ctx.textAlign = 'center';
           ctx.fillText('+12', cx, y + cellSize - 5);
         } else if (type === 'cliff') {
-          ctx.fillStyle = '#BE123C';
-          ctx.font = `700 ${compact ? 9 : 10.5}px "JetBrains Mono", monospace`;
+          ctx.fillStyle = '#FDA4AF';
+          ctx.font = `700 ${compact ? 8.5 : 10}px "JetBrains Mono", monospace`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('-100', cx, cy);
           ctx.textBaseline = 'alphabetic';
         } else if (type === 'mud') {
-          ctx.fillStyle = '#926239';
+          ctx.fillStyle = '#F59E0B';
+          ctx.globalAlpha = 0.78;
           ctx.font = `600 ${compact ? 8.5 : 9.5}px "JetBrains Mono", monospace`;
           ctx.textAlign = 'right';
-          ctx.fillText('-4', x + cellSize - 4, y + cellSize - 4);
+          ctx.fillText('-4', x + cellSize - 5, y + cellSize - 5);
+          ctx.globalAlpha = 1;
         } else if (type === 'start') {
-          ctx.fillStyle = '#1D4ED8';
-          ctx.font = `700 ${compact ? 9 : 10}px "JetBrains Mono", monospace`;
+          ctx.fillStyle = '#38BDF8';
+          ctx.font = `700 ${compact ? 8.5 : 10}px "JetBrains Mono", monospace`;
           ctx.textAlign = 'left';
-          ctx.fillText('S', x + 5, y + 13);
+          ctx.fillText('S', x + 6, y + 14);
         }
 
         // X-Ray Layer: Policy Vector Arrows
@@ -233,23 +299,22 @@ export const GridCanvas: React.FC<GridCanvasProps> = ({
           const best = agent.getBestAction(r, c);
           if (best !== null) {
             const d = ACTION_DELTAS[best];
-            const len = cellSize * 0.22;
+            const len = cellSize * 0.21;
             const sx = cx - d.dc * len * 0.55;
             const sy = cy - d.dr * len * 0.55;
             const ex = cx + d.dc * len;
             const ey = cy + d.dr * len;
-            ctx.strokeStyle = 'rgba(28, 25, 23, 0.65)';
-            ctx.fillStyle = 'rgba(28, 25, 23, 0.65)';
-            ctx.lineWidth = compact ? 1.5 : 1.8;
+            ctx.strokeStyle = 'rgba(226, 232, 240, 0.72)';
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
+            ctx.lineWidth = compact ? 1.4 : 1.7;
             ctx.lineCap = 'round';
             ctx.beginPath();
             ctx.moveTo(sx, sy);
             ctx.lineTo(ex, ey);
             ctx.stroke();
 
-            // Arrowhead
             const angle = Math.atan2(ey - sy, ex - sx);
-            const head = compact ? 4.2 : 5.2;
+            const head = compact ? 4 : 5;
             ctx.beginPath();
             ctx.moveTo(ex, ey);
             ctx.lineTo(ex - head * Math.cos(angle - 0.55), ey - head * Math.sin(angle - 0.55));
@@ -259,30 +324,29 @@ export const GridCanvas: React.FC<GridCanvasProps> = ({
           }
         }
 
-        // Crisp cell border
-        ctx.strokeStyle = '#E2DDD2';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(x + 0.5, y + 0.5, cellSize - 1, cellSize - 1);
-
         // Hover focus frame
         if (hoveredCell && hoveredCell.r === r && hoveredCell.c === c) {
-          ctx.strokeStyle = '#1C1917';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(x + 1.5, y + 1.5, cellSize - 3, cellSize - 3);
+          ctx.strokeStyle = '#F8FAFC';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.roundRect(tx + 0.5, ty + 0.5, ts - 1, ts - 1, rad);
+          ctx.stroke();
         }
       }
     }
 
-    // 2. X-Ray Layer: Learned Greedy Optimal Path Ribbon
+    // 2. X-Ray Layer: Luminous Greedy Optimal Path Ribbon
     if (layers.greedyPath) {
       const greedyPath = agent.getGreedyPath(env);
       if (greedyPath.length >= 2) {
         ctx.save();
-        ctx.strokeStyle = accentColor;
-        ctx.globalAlpha = 0.55;
-        ctx.lineWidth = compact ? 3.5 : 4.8;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
+
+        // Soft outer luminous halo
+        ctx.strokeStyle = accentColor;
+        ctx.globalAlpha = 0.26;
+        ctx.lineWidth = compact ? 9 : 11;
         ctx.beginPath();
         greedyPath.forEach((p, idx) => {
           const px = p.c * cellSize + cellSize / 2;
@@ -291,6 +355,11 @@ export const GridCanvas: React.FC<GridCanvasProps> = ({
           else ctx.lineTo(px, py);
         });
         ctx.stroke();
+
+        // Crisp glowing core
+        ctx.globalAlpha = 0.9;
+        ctx.lineWidth = compact ? 2.8 : 3.6;
+        ctx.stroke();
         ctx.restore();
       }
     }
@@ -298,8 +367,8 @@ export const GridCanvas: React.FC<GridCanvasProps> = ({
     // 3. Live Agent Trail
     if (agent.trail.length >= 2) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(28, 25, 23, 0.24)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.32)';
+      ctx.lineWidth = 1.6;
       ctx.setLineDash([3, 3]);
       ctx.beginPath();
       agent.trail.forEach((p, idx) => {
@@ -312,30 +381,34 @@ export const GridCanvas: React.FC<GridCanvasProps> = ({
       ctx.restore();
     }
 
-    // 4. Agent Avatar (with Exploration Amber Halo vs Exploitation Teal/Cobalt Halo)
+    // 4. Explorer Probe Avatar (Luminous Dual-Ring)
     const ax = agent.agentPos.c * cellSize + cellSize / 2;
     const ay = agent.agentPos.r * cellSize + cellSize / 2;
     const wasExplore = agent.lastTrace?.wasExploration ?? false;
-    const avatarR = cellSize * 0.26;
+    const avatarR = cellSize * 0.25;
+    const coreColor = wasExplore ? '#FBBF24' : accentColor;
 
-    // Outer status halo
+    // Outer optical glow
+    const halo = ctx.createRadialGradient(ax, ay, avatarR * 0.4, ax, ay, avatarR + 10);
+    halo.addColorStop(0, wasExplore ? 'rgba(251, 191, 36, 0.55)' : 'rgba(56, 189, 248, 0.45)');
+    halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(ax, ay, avatarR + 5, 0, Math.PI * 2);
-    ctx.fillStyle = wasExplore ? 'rgba(245, 158, 11, 0.30)' : 'rgba(15, 118, 110, 0.20)';
+    ctx.arc(ax, ay, avatarR + 10, 0, Math.PI * 2);
     ctx.fill();
 
-    // Main body
+    // Probe body
     ctx.beginPath();
     ctx.arc(ax, ay, avatarR, 0, Math.PI * 2);
-    ctx.fillStyle = wasExplore ? '#D97706' : accentColor;
+    ctx.fillStyle = coreColor;
     ctx.fill();
     ctx.lineWidth = 2.2;
-    ctx.strokeStyle = '#FFFFFF';
+    ctx.strokeStyle = '#090C11';
     ctx.stroke();
 
-    // Inner bright eye dot
+    // Inner specular visor dot
     ctx.beginPath();
-    ctx.arc(ax, ay, avatarR * 0.34, 0, Math.PI * 2);
+    ctx.arc(ax, ay, avatarR * 0.38, 0, Math.PI * 2);
     ctx.fillStyle = '#FFFFFF';
     ctx.fill();
 

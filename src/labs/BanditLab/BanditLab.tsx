@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   Eye,
   EyeOff,
   FastForward,
@@ -10,7 +11,7 @@ import {
   StepForward,
   Waves,
 } from 'lucide-react';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { LineChart } from '../../components/LineChart';
 import { ParamSlider } from '../../components/ParamSlider';
 import { useI18n } from '../../i18n';
@@ -19,12 +20,13 @@ import { betaPdf } from '../../rl/math';
 import { BanditBrain } from './BanditBrain';
 
 const ALGO_COLORS: Record<BanditAlgo, string> = {
-  'epsilon-greedy': '#C2410C',
-  ucb1: '#1D4ED8',
-  thompson: '#0F766E',
+  'epsilon-greedy': '#FB923C',
+  ucb1: '#38BDF8',
+  thompson: '#34D399',
 };
 
 interface ArmVisualProps {
+  armIndex: number;
   algo: BanditAlgo;
   estimate: number;
   ucbBonus: number;
@@ -37,6 +39,7 @@ interface ArmVisualProps {
 }
 
 const ArmVisual: React.FC<ArmVisualProps> = ({
+  armIndex,
   algo,
   estimate,
   ucbBonus,
@@ -47,16 +50,17 @@ const ArmVisual: React.FC<ArmVisualProps> = ({
   showTruth,
   wasSelected,
 }) => {
-  // Thompson Sampling: render exact Beta(alpha, beta) posterior density curve + sampled dot
+  const uid = useId().replace(/:/g, '');
+
   const betaPath = useMemo(() => {
     if (algo !== 'thompson') return null;
-    const W = 120;
-    const H = 104;
-    const padX = 6;
-    const padBottom = 14;
+    const W = 132;
+    const H = 114;
+    const padX = 8;
+    const padBottom = 18;
     const plotW = W - padX * 2;
-    const plotH = H - padBottom - 8;
-    const samples = 48;
+    const plotH = H - padBottom - 10;
+    const samples = 52;
     const ys: number[] = [];
     let maxY = 1.2;
     for (let i = 0; i <= samples; i++) {
@@ -74,71 +78,116 @@ const ArmVisual: React.FC<ArmVisualProps> = ({
     const areaD = `M${padX},${H - padBottom} L${pts.join(' L')} L${W - padX},${H - padBottom} Z`;
     const sampleX = padX + lastSample * plotW;
     const truthX = padX + trueProb * plotW;
-    return { W, H, padX, padBottom, lineD, areaD, sampleX, truthX };
+    return { W, H, padX, padBottom, plotW, lineD, areaD, sampleX, truthX };
   }, [algo, alpha, beta, lastSample, trueProb]);
 
   if (algo === 'thompson' && betaPath) {
+    const gradId = `beta-grad-${uid}-${armIndex}`;
     return (
       <svg
         viewBox={`0 0 ${betaPath.W} ${betaPath.H}`}
         style={{ width: '100%', height: '100%', display: 'block' }}
         aria-hidden="true"
       >
-        {/* Axis */}
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#34D399" stopOpacity={wasSelected ? '0.42' : '0.26'} />
+            <stop offset="100%" stopColor="#34D399" stopOpacity="0.02" />
+          </linearGradient>
+        </defs>
+
+        {/* Subtle mid gridline at p=0.5 */}
+        <line
+          x1={betaPath.padX + betaPath.plotW * 0.5}
+          x2={betaPath.padX + betaPath.plotW * 0.5}
+          y1={8}
+          y2={betaPath.H - betaPath.padBottom}
+          stroke="rgba(148, 163, 184, 0.1)"
+          strokeWidth="1"
+        />
+
+        {/* Baseline */}
         <line
           x1={betaPath.padX}
           x2={betaPath.W - betaPath.padX}
           y1={betaPath.H - betaPath.padBottom}
           y2={betaPath.H - betaPath.padBottom}
-          stroke="#D6D0C4"
+          stroke="rgba(148, 163, 184, 0.25)"
           strokeWidth="1"
         />
-        {/* Beta density area & stroke */}
-        <path d={betaPath.areaD} fill="rgba(15, 118, 110, 0.16)" />
-        <path d={betaPath.lineD} fill="none" stroke="#0F766E" strokeWidth="2" />
 
-        {/* True probability X-Ray line */}
+        {/* Beta density area & luminous stroke */}
+        <path d={betaPath.areaD} fill={`url(#${gradId})`} />
+        <path
+          d={betaPath.lineD}
+          fill="none"
+          stroke={wasSelected ? '#34D399' : '#10B981'}
+          strokeWidth={wasSelected ? '2.2' : '1.7'}
+          strokeLinecap="round"
+        />
+
+        {/* X-Ray True Probability Reticle */}
         {showTruth && (
-          <line
-            x1={betaPath.truthX}
-            x2={betaPath.truthX}
-            y1={6}
-            y2={betaPath.H - betaPath.padBottom}
-            stroke="#1C1917"
-            strokeDasharray="3 2"
-            strokeWidth="1.2"
-          />
+          <g>
+            <line
+              x1={betaPath.truthX}
+              x2={betaPath.truthX}
+              y1={8}
+              y2={betaPath.H - betaPath.padBottom}
+              stroke="rgba(248, 250, 252, 0.65)"
+              strokeDasharray="3 2.5"
+              strokeWidth="1.2"
+            />
+            <polygon
+              points={`${betaPath.truthX},6 ${betaPath.truthX - 3},10 ${betaPath.truthX + 3},10`}
+              fill="#F8FAFC"
+            />
+          </g>
         )}
 
-        {/* Drawn sample bead */}
+        {/* Drawn Sample Bead */}
         <line
           x1={betaPath.sampleX}
           x2={betaPath.sampleX}
-          y1={12}
+          y1={14}
           y2={betaPath.H - betaPath.padBottom}
-          stroke="#D97706"
-          strokeWidth={wasSelected ? 2 : 1.2}
-          opacity={wasSelected ? 1 : 0.6}
+          stroke="#FBBF24"
+          strokeWidth={wasSelected ? 1.8 : 1.1}
+          opacity={wasSelected ? 0.95 : 0.55}
         />
+        {wasSelected && (
+          <circle
+            cx={betaPath.sampleX}
+            cy={betaPath.H - betaPath.padBottom}
+            r={8}
+            fill="rgba(251, 191, 36, 0.28)"
+          />
+        )}
         <circle
           cx={betaPath.sampleX}
           cy={betaPath.H - betaPath.padBottom}
-          r={wasSelected ? 4.4 : 3.1}
-          fill={wasSelected ? '#F59E0B' : '#B45309'}
-          stroke="#FFFFFF"
-          strokeWidth="1.2"
+          r={wasSelected ? 4.2 : 3}
+          fill="#FBBF24"
+          stroke="#0E1218"
+          strokeWidth="1.3"
         />
 
-        <text x={betaPath.padX} y={betaPath.H - 2} fontSize="8.5" fill="#8A8277" fontFamily="JetBrains Mono">
-          0
+        <text
+          x={betaPath.padX}
+          y={betaPath.H - 4}
+          fontSize="8.5"
+          fill="#64748B"
+          fontFamily="JetBrains Mono, monospace"
+        >
+          0.0
         </text>
         <text
           x={betaPath.W - betaPath.padX}
-          y={betaPath.H - 2}
+          y={betaPath.H - 4}
           textAnchor="end"
           fontSize="8.5"
-          fill="#8A8277"
-          fontFamily="JetBrains Mono"
+          fill="#64748B"
+          fontFamily="JetBrains Mono, monospace"
         >
           1.0
         </text>
@@ -146,11 +195,11 @@ const ArmVisual: React.FC<ArmVisualProps> = ({
     );
   }
 
-  // Vertical gauge for ε-Greedy and UCB1 (UCB1 stacks Amber exploration bonus on top of Teal Q-estimate)
-  const W = 120;
-  const H = 104;
-  const maxScale = algo === 'ucb1' ? 1.8 : 1.05;
-  const barBottom = H - 14;
+  // Vertical Precision Bar for ε-Greedy & UCB1 on dark scope
+  const W = 132;
+  const H = 114;
+  const maxScale = algo === 'ucb1' ? 1.85 : 1.05;
+  const barBottom = H - 18;
   const barTop = 10;
   const barH = barBottom - barTop;
 
@@ -158,61 +207,85 @@ const ArmVisual: React.FC<ArmVisualProps> = ({
   const bonusRaw = algo === 'ucb1' ? Math.min(ucbBonus, maxScale - estimate) : 0;
   const bonusH = Math.max(0, (bonusRaw / maxScale) * barH);
   const truthY = barBottom - Math.min(1, trueProb / maxScale) * barH;
+  const barGradId = `bar-grad-${uid}-${armIndex}`;
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: '100%', display: 'block' }} aria-hidden="true">
-      {/* Background track */}
-      <rect x={38} y={barTop} width={44} height={barH} rx={5} fill="#F2EFE8" />
-      {/* Exploitation estimate bar */}
+      <defs>
+        <linearGradient id={barGradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={algo === 'ucb1' ? '#38BDF8' : '#34D399'} stopOpacity="0.95" />
+          <stop offset="100%" stopColor={algo === 'ucb1' ? '#0284C7' : '#059669'} stopOpacity="0.55" />
+        </linearGradient>
+      </defs>
+
+      {/* Ruler ticks */}
+      {[0.25, 0.5, 0.75, 1].map((frac) => {
+        const y = barBottom - frac * barH;
+        return (
+          <line
+            key={frac}
+            x1={22}
+            x2={W - 22}
+            y1={y}
+            y2={y}
+            stroke="rgba(148, 163, 184, 0.1)"
+            strokeWidth="1"
+          />
+        );
+      })}
+
+      {/* Recessed track */}
+      <rect x={44} y={barTop} width={44} height={barH} rx={6} fill="rgba(255, 255, 255, 0.04)" />
+
+      {/* Exploitation Q(a) column */}
       <rect
-        x={38}
-        y={barBottom - estH}
+        x={44}
+        y={barBottom - Math.max(2, estH)}
         width={44}
         height={Math.max(2, estH)}
-        rx={4}
-        fill={algo === 'ucb1' ? '#1D4ED8' : '#0F766E'}
-        opacity={0.88}
+        rx={5}
+        fill={`url(#${barGradId})`}
       />
-      {/* UCB1 Uncertainty bonus stacked on top */}
+
+      {/* UCB1 Uncertainty Cap */}
       {algo === 'ucb1' && bonusH > 0.5 && (
         <rect
-          x={38}
+          x={44}
           y={barBottom - estH - bonusH}
           width={44}
           height={bonusH}
-          rx={3}
+          rx={4}
           fill="#F59E0B"
-          opacity={0.82}
+          opacity={0.78}
         />
       )}
 
-      {/* True probability dashed X-Ray indicator */}
+      {/* True probability dashed X-Ray line */}
       {showTruth && (
         <g>
           <line
             x1={26}
-            x2={94}
+            x2={W - 26}
             y1={truthY}
             y2={truthY}
-            stroke="#1C1917"
-            strokeWidth="1.5"
-            strokeDasharray="3 2"
+            stroke="#F8FAFC"
+            strokeWidth="1.4"
+            strokeDasharray="3 2.5"
           />
-          <circle cx={94} cy={truthY} r={2.8} fill="#1C1917" />
+          <circle cx={W - 26} cy={truthY} r={2.6} fill="#F8FAFC" />
         </g>
       )}
 
-      {/* Baseline */}
-      <line x1={22} x2={98} y1={barBottom} y2={barBottom} stroke="#D6D0C4" strokeWidth="1" />
+      <line x1={22} x2={W - 22} y1={barBottom} y2={barBottom} stroke="rgba(148, 163, 184, 0.25)" strokeWidth="1" />
       <text
         x={W / 2}
-        y={H - 2}
+        y={H - 4}
         textAnchor="middle"
         fontSize="8.5"
-        fill="#8A8277"
-        fontFamily="JetBrains Mono"
+        fill="#64748B"
+        fontFamily="JetBrains Mono, monospace"
       >
-        {algo === 'ucb1' ? 'Q + bonus' : 'Est. Q(a)'}
+        {algo === 'ucb1' ? 'Q + BONUS' : 'EST. Q(a)'}
       </text>
     </svg>
   );
@@ -314,12 +387,19 @@ export const BanditLab: React.FC = () => {
     label: t.bandit.algoLabels[algo],
     color: ALGO_COLORS[algo],
     strokeWidth: algo === focusAlgo ? 2.6 : 1.7,
-    opacity: algo === focusAlgo ? 1 : 0.72,
+    opacity: algo === focusAlgo ? 1 : 0.68,
+    areaFill: algo === focusAlgo,
     points: sim.agents[algo].history.map((pt) => ({
       x: pt.step,
       y: chartMetric === 'regret' ? pt.regret : pt.optimalRate,
     })),
   }));
+
+  const expList: ('greedyTrap' | 'thompsonMagic' | 'driftChaos')[] = [
+    'greedyTrap',
+    'thompsonMagic',
+    'driftChaos',
+  ];
 
   return (
     <section aria-label={t.bandit.title}>
@@ -353,7 +433,7 @@ export const BanditLab: React.FC = () => {
         {/* LEFT STAGE COLUMN */}
         <div className="stage-column">
           <div className="panel">
-            {/* Shared Control Bar */}
+            {/* Transport Control Bar */}
             <div className="control-bar">
               <div className="control-group">
                 <button
@@ -372,7 +452,7 @@ export const BanditLab: React.FC = () => {
                 <button
                   id="bandit-btn-ff"
                   type="button"
-                  className="btn"
+                  className="btn btn-exploit"
                   onClick={handleFastForward}
                 >
                   <FastForward size={14} />
@@ -402,13 +482,10 @@ export const BanditLab: React.FC = () => {
                     </button>
                   ))}
                 </div>
-                <span className="badge badge-agent">
-                  t = {focusedAgent.stepCount} {t.controls.steps}
-                </span>
               </div>
             </div>
 
-            {/* World Toggles Row */}
+            {/* Clean World Toggles Row */}
             <div className="bandit-toolbar-row">
               <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
                 {t.bandit.clickToPullHint}
@@ -444,183 +521,192 @@ export const BanditLab: React.FC = () => {
               </div>
             </div>
 
-            {/* 5 Interactive Bandit Machines */}
-            <div className="bandit-stage-grid">
-              {focusedAgent.arms.map((arm, idx) => {
-                const isLastSelected = focusedAgent.lastTrace?.selectedArm === idx;
-                const selectedClass = isLastSelected
-                  ? focusedAgent.lastTrace?.wasExploration
-                    ? 'selected-explore'
-                    : 'selected-exploit'
-                  : '';
-                const trueP = sim.trueProbs[idx];
-                const isBest = idx === optimalArm;
-                const isHumanLast = sim.humanLastArm === idx;
-
-                return (
-                  <div
-                    key={idx}
-                    id={`bandit-arm-${idx}`}
-                    role="button"
-                    tabIndex={0}
-                    className={`bandit-arm-card ${selectedClass}`}
-                    onClick={() => handleManualPull(idx)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        handleManualPull(idx);
-                      }
-                    }}
-                  >
-                    <div className="bandit-arm-header">
-                      <span className="bandit-arm-id">ARM #{idx + 1}</span>
-                      {showTruth && isBest ? (
-                        <span className="badge badge-exploit">{t.bandit.optimalBadge}</span>
-                      ) : isLastSelected ? (
-                        <span
-                          className={`bandit-reward-pop ${
-                            focusedAgent.lastTrace?.reward ? 'win' : 'loss'
-                          }`}
-                        >
-                          +{focusedAgent.lastTrace?.reward ?? 0}
-                        </span>
-                      ) : isHumanLast ? (
-                        <span
-                          className={`bandit-reward-pop ${sim.humanLastReward ? 'win' : 'loss'}`}
-                        >
-                          YOU +{sim.humanLastReward}
-                        </span>
-                      ) : null}
-                    </div>
-
-                    <div className="bandit-visual-well">
-                      <ArmVisual
-                        algo={focusAlgo}
-                        estimate={arm.estimate}
-                        ucbBonus={arm.ucbBonus}
-                        alpha={arm.alpha}
-                        beta={arm.beta}
-                        lastSample={arm.lastSample}
-                        trueProb={trueP}
-                        showTruth={showTruth}
-                        wasSelected={isLastSelected}
-                      />
-                    </div>
-
-                    <div className="bandit-arm-metrics">
-                      <div className="bandit-metric-row">
-                        <span>{t.bandit.estMean}</span>
-                        <strong>{arm.pulls > 0 ? arm.estimate.toFixed(2) : '—'}</strong>
-                      </div>
-                      {focusAlgo === 'ucb1' && (
-                        <div className="bandit-metric-row">
-                          <span>{t.bandit.ucbBonus}</span>
-                          <strong style={{ color: 'var(--rl-explore)' }}>
-                            +{Math.min(arm.ucbBonus, 9.99).toFixed(2)}
-                          </strong>
-                        </div>
-                      )}
-                      {focusAlgo === 'thompson' && (
-                        <div className="bandit-metric-row">
-                          <span>{t.bandit.sampledTheta}</span>
-                          <strong style={{ color: 'var(--rl-explore)' }}>
-                            {arm.lastSample.toFixed(2)}
-                          </strong>
-                        </div>
-                      )}
-                      <div className="bandit-metric-row">
-                        <span>{t.bandit.pulls}</span>
-                        <strong>{arm.pulls}</strong>
-                      </div>
-                      {showTruth && (
-                        <div
-                          className="bandit-metric-row"
-                          style={{
-                            borderTop: '1px dashed var(--border-subtle)',
-                            paddingTop: 3,
-                            marginTop: 2,
-                          }}
-                        >
-                          <span>{t.bandit.trueProb}</span>
-                          <strong style={{ color: isBest ? 'var(--rl-exploit)' : 'var(--ink-primary)' }}>
-                            {(trueP * 100).toFixed(0)}%
-                          </strong>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* 3-Way Synchronized Race Scoreboard */}
-            <div className="bandit-race-summary">
-              {(['epsilon-greedy', 'ucb1', 'thompson'] as BanditAlgo[]).map((algo) => {
-                const ag = sim.agents[algo];
-                const optPct = ag.stepCount > 0 ? (ag.optimalPulls / ag.stepCount) * 100 : 0;
-                return (
-                  <div
-                    key={algo}
-                    className="race-card"
-                    style={{
-                      borderColor: algo === focusAlgo ? ALGO_COLORS[algo] : undefined,
-                      cursor: 'pointer',
-                    }}
-                    onClick={() => setFocusAlgo(algo)}
-                  >
-                    <div className="race-card-top">
-                      <span className="race-card-name">
-                        <span
-                          className="legend-dot"
-                          style={{ background: ALGO_COLORS[algo], marginRight: 0 }}
-                        />
-                        {t.bandit.algoLabels[algo]}
-                      </span>
-                      <span className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-                        {optPct.toFixed(0)}% opt
-                      </span>
-                    </div>
-                    <div className="race-metrics-row">
-                      <span>Regret</span>
-                      <strong style={{ color: 'var(--ink-primary)' }}>
-                        {ag.cumulativeRegret.toFixed(2)}
-                      </strong>
-                    </div>
-                    <div className="race-metrics-row">
-                      <span>Reward</span>
-                      <strong>
-                        {ag.totalReward} / {ag.stepCount}
-                      </strong>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Human Manual Play Strip */}
-            {sim.humanPulls > 0 && (
-              <div className="human-strip">
-                <div>
-                  <strong style={{ fontSize: 12.5 }}>{t.bandit.humanTitle}</strong>
-                  <span style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginLeft: 8 }}>
-                    {t.bandit.humanSubtitle}
-                  </span>
-                </div>
-                <div className="control-group mono" style={{ fontSize: 12 }}>
-                  <span>
-                    {t.bandit.humanHits}: <strong>{sim.humanReward}/{sim.humanPulls}</strong>
-                  </span>
-                  <span>
-                    {t.bandit.humanRegret}: <strong>{sim.humanRegret.toFixed(2)}</strong>
-                  </span>
-                </div>
+            {/* Unified Deep Optical Probability Rack */}
+            <div className="optical-viewport">
+              <div className="optical-viewport-bar">
+                <span className="optical-label">
+                  <span className={`live-dot ${running ? '' : 'paused'}`} />
+                  {t.bandit.algoLabels[focusAlgo]}
+                </span>
+                <span className="mono" style={{ fontSize: 11, color: '#94a3b8' }}>
+                  t = {focusedAgent.stepCount} {t.controls.steps}
+                </span>
               </div>
-            )}
+
+              <div className="bandit-rack">
+                {focusedAgent.arms.map((arm, idx) => {
+                  const isLastSelected = focusedAgent.lastTrace?.selectedArm === idx;
+                  const selectedClass = isLastSelected
+                    ? focusedAgent.lastTrace?.wasExploration
+                      ? 'selected-explore'
+                      : 'selected-exploit'
+                    : '';
+                  const trueP = sim.trueProbs[idx];
+                  const isBest = idx === optimalArm;
+                  const isHumanLast = sim.humanLastArm === idx;
+
+                  return (
+                    <div
+                      key={idx}
+                      id={`bandit-arm-${idx}`}
+                      role="button"
+                      tabIndex={0}
+                      className={`bandit-channel ${selectedClass}`}
+                      onClick={() => handleManualPull(idx)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleManualPull(idx);
+                        }
+                      }}
+                    >
+                      <div className="bandit-arm-header">
+                        <span className="bandit-arm-id">CH 0{idx + 1}</span>
+                        {showTruth && isBest ? (
+                          <span className="badge badge-dark-exploit">{t.bandit.optimalBadge}</span>
+                        ) : isLastSelected ? (
+                          <span
+                            className={`bandit-reward-pop ${
+                              focusedAgent.lastTrace?.reward ? 'win' : 'loss'
+                            }`}
+                          >
+                            +{focusedAgent.lastTrace?.reward ?? 0}
+                          </span>
+                        ) : isHumanLast ? (
+                          <span
+                            className={`bandit-reward-pop ${sim.humanLastReward ? 'win' : 'loss'}`}
+                          >
+                            YOU +{sim.humanLastReward}
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <div className="bandit-visual-well">
+                        <ArmVisual
+                          armIndex={idx}
+                          algo={focusAlgo}
+                          estimate={arm.estimate}
+                          ucbBonus={arm.ucbBonus}
+                          alpha={arm.alpha}
+                          beta={arm.beta}
+                          lastSample={arm.lastSample}
+                          trueProb={trueP}
+                          showTruth={showTruth}
+                          wasSelected={isLastSelected}
+                        />
+                      </div>
+
+                      <div className="bandit-arm-metrics">
+                        <div className="bandit-metric-row">
+                          <span>{t.bandit.estMean}</span>
+                          <strong>{arm.pulls > 0 ? arm.estimate.toFixed(2) : '—'}</strong>
+                        </div>
+                        {focusAlgo === 'ucb1' && (
+                          <div className="bandit-metric-row">
+                            <span>{t.bandit.ucbBonus}</span>
+                            <strong style={{ color: '#FBBF24' }}>
+                              +{Math.min(arm.ucbBonus, 9.99).toFixed(2)}
+                            </strong>
+                          </div>
+                        )}
+                        {focusAlgo === 'thompson' && (
+                          <div className="bandit-metric-row">
+                            <span>{t.bandit.sampledTheta}</span>
+                            <strong style={{ color: '#FBBF24' }}>
+                              {arm.lastSample.toFixed(2)}
+                            </strong>
+                          </div>
+                        )}
+                        <div className="bandit-metric-row">
+                          <span>{t.bandit.pulls}</span>
+                          <strong>{arm.pulls}</strong>
+                        </div>
+                        {showTruth && (
+                          <div
+                            className="bandit-metric-row"
+                            style={{
+                              borderTop: '1px dashed rgba(255,255,255,0.1)',
+                              paddingTop: 4,
+                              marginTop: 2,
+                            }}
+                          >
+                            <span>{t.bandit.trueProb}</span>
+                            <strong style={{ color: isBest ? '#34D399' : '#E2E8F0' }}>
+                              {(trueP * 100).toFixed(0)}%
+                            </strong>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Integrated 3-Way Synchronized Race Dock */}
+              <div className="bandit-race-dock">
+                {(['epsilon-greedy', 'ucb1', 'thompson'] as BanditAlgo[]).map((algo) => {
+                  const ag = sim.agents[algo];
+                  const optPct = ag.stepCount > 0 ? (ag.optimalPulls / ag.stepCount) * 100 : 0;
+                  return (
+                    <div
+                      key={algo}
+                      className={`race-row ${algo === focusAlgo ? 'active' : ''}`}
+                      onClick={() => setFocusAlgo(algo)}
+                    >
+                      <div className="race-card-top">
+                        <span className="race-card-name">
+                          <span
+                            className="legend-dot"
+                            style={{ background: ALGO_COLORS[algo], marginRight: 0 }}
+                          />
+                          {t.bandit.algoLabels[algo]}
+                        </span>
+                        <span className="mono" style={{ fontSize: 11, color: ALGO_COLORS[algo], fontWeight: 600 }}>
+                          {optPct.toFixed(0)}% opt
+                        </span>
+                      </div>
+                      <div className="race-bar-track">
+                        <div
+                          className="race-bar-fill"
+                          style={{ width: `${optPct.toFixed(1)}%`, background: ALGO_COLORS[algo] }}
+                        />
+                      </div>
+                      <div className="race-metrics-row">
+                        <span>
+                          Regret <strong>{ag.cumulativeRegret.toFixed(2)}</strong>
+                        </span>
+                        <span>
+                          Reward <strong>{ag.totalReward}/{ag.stepCount}</strong>
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Human Manual Play Bar */}
+              {sim.humanPulls > 0 && (
+                <div className="human-strip">
+                  <div>
+                    <strong>{t.bandit.humanTitle}</strong>
+                    <span style={{ opacity: 0.78, marginLeft: 8 }}>{t.bandit.humanSubtitle}</span>
+                  </div>
+                  <div className="control-group mono">
+                    <span>
+                      {t.bandit.humanHits}: <strong>{sim.humanReward}/{sim.humanPulls}</strong>
+                    </span>
+                    <span>
+                      {t.bandit.humanRegret}: <strong>{sim.humanRegret.toFixed(2)}</strong>
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Live Multi-Algorithm Telemetry Chart */}
-          <div className="panel">
-            <div className="panel-header">
+          {/* Oscilloscope Multi-Algorithm Telemetry Chart */}
+          <div className="panel panel-tight">
+            <div className="panel-header" style={{ marginBottom: 10 }}>
               <div className="segmented">
                 <button
                   type="button"
@@ -702,15 +788,18 @@ export const BanditLab: React.FC = () => {
               </h3>
             </div>
             <div className="experiment-list">
-              {(['greedyTrap', 'thompsonMagic', 'driftChaos'] as const).map((expKey) => (
+              {expList.map((expKey, i) => (
                 <button
                   key={expKey}
                   type="button"
                   className={`experiment-btn ${activeExperiment === expKey ? 'active' : ''}`}
                   onClick={() => applyExperiment(expKey)}
                 >
-                  <span>{t.bandit.experiments[expKey].label}</span>
-                  <Play size={13} />
+                  <span className="experiment-btn-left">
+                    <span className="experiment-idx">0{i + 1}</span>
+                    <span>{t.bandit.experiments[expKey].label}</span>
+                  </span>
+                  <ArrowRight size={13} />
                 </button>
               ))}
             </div>

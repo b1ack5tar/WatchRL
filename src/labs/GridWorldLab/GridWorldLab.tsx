@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   FastForward,
   Layers,
   Paintbrush,
@@ -28,13 +29,13 @@ import { BellmanInspector } from './BellmanInspector';
 import { GridCanvas, type GridLayerOptions } from './GridCanvas';
 
 const BRUSH_SPECS: { type: CellType; swatch: string }[] = [
-  { type: 'wall', swatch: '#38332E' },
-  { type: 'cliff', swatch: '#E11D48' },
-  { type: 'mud', swatch: '#D2B48C' },
-  { type: 'goal', swatch: '#0F766E' },
-  { type: 'gem', swatch: '#F59E0B' },
-  { type: 'empty', swatch: '#FAF8F4' },
-  { type: 'start', swatch: '#1D4ED8' },
+  { type: 'wall', swatch: '#475569' },
+  { type: 'cliff', swatch: '#F43F5E' },
+  { type: 'mud', swatch: '#D97706' },
+  { type: 'goal', swatch: '#10B981' },
+  { type: 'gem', swatch: '#FBBF24' },
+  { type: 'empty', swatch: '#1E293B' },
+  { type: 'start', swatch: '#38BDF8' },
 ];
 
 interface GridRuntime {
@@ -241,17 +242,24 @@ export const GridWorldLab: React.FC = () => {
   const chartSeries =
     mode === 'duel'
       ? [
-          makeSmoothedSeries(runtime.qAgent, 'q', 'Q-Learning', '#1D4ED8'),
-          makeSmoothedSeries(runtime.sarsaAgent, 'sarsa', 'SARSA', '#0F766E'),
+          makeSmoothedSeries(runtime.qAgent, 'q', 'Q-Learning', '#38BDF8'),
+          makeSmoothedSeries(runtime.sarsaAgent, 'sarsa', 'SARSA', '#34D399'),
         ]
       : [
           makeSmoothedSeries(
             activeAgent,
             singleAlgo,
             singleAlgo === 'q-learning' ? 'Q-Learning' : 'SARSA',
-            singleAlgo === 'q-learning' ? '#1D4ED8' : '#0F766E',
+            singleAlgo === 'q-learning' ? '#38BDF8' : '#34D399',
           ),
         ];
+
+  const expKeys: ('cliffDuel' | 'shortSighted' | 'farSighted' | 'windyBridge')[] = [
+    'cliffDuel',
+    'shortSighted',
+    'farSighted',
+    'windyBridge',
+  ];
 
   return (
     <section aria-label={t.gridworld.title}>
@@ -306,7 +314,7 @@ export const GridWorldLab: React.FC = () => {
                 <button
                   id="grid-btn-ff"
                   type="button"
-                  className="btn"
+                  className="btn btn-exploit"
                   onClick={() => fastForwardEpisodes(100)}
                 >
                   <FastForward size={14} />
@@ -380,189 +388,188 @@ export const GridWorldLab: React.FC = () => {
               )}
             </div>
 
-            {/* Live Map Painter Brush Bar */}
-            <div className="grid-paint-bar">
-              <span
-                style={{
-                  fontSize: 12,
-                  fontWeight: 700,
-                  color: 'var(--ink-secondary)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                  marginRight: 4,
-                }}
-              >
-                <Paintbrush size={13} />
-                {t.gridworld.brushesHeading}:
-              </span>
-              {BRUSH_SPECS.map((b) => (
-                <button
-                  key={b.type}
-                  type="button"
-                  className={`brush-btn ${activeBrush === b.type ? 'active' : ''}`}
-                  onClick={() => setActiveBrush(b.type)}
-                >
-                  <span className="brush-swatch" style={{ background: b.swatch }} />
-                  {t.gridworld.brushes[b.type]}
-                </button>
-              ))}
-            </div>
-
-            {/* Grid Canvas Stage (Single or Dual Arena Duel) */}
-            {mode === 'duel' ? (
-              <div className="grid-duel-boards">
-                <div className="grid-canvas-wrap">
-                  <div className="duel-board-header">
-                    <div>
-                      <span className="badge badge-agent">Q-Learning</span>
-                      <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 3 }}>
-                        {t.gridworld.algoQDesc}
-                      </div>
-                    </div>
-                    <div
-                      className="mono"
-                      style={{ fontSize: 11.5, textAlign: 'right', whiteSpace: 'nowrap', flexShrink: 0 }}
-                    >
-                      <div>
-                        Ep <strong>{runtime.qAgent.episode}</strong>
-                      </div>
-                      <div style={{ color: 'var(--ink-muted)' }}>
-                        R:{' '}
-                        {runtime.qAgent.episodeHistory.length > 0
-                          ? runtime.qAgent.episodeHistory[
-                              runtime.qAgent.episodeHistory.length - 1
-                            ].totalReward.toFixed(0)
-                          : '—'}
-                      </div>
-                    </div>
-                  </div>
-                  <GridCanvas
-                    env={runtime.env}
-                    agent={runtime.qAgent}
-                    renderTick={tick}
-                    layers={layers}
-                    activeBrush={activeBrush}
-                    accentColor="#1D4ED8"
-                    hoveredCell={hoveredCell}
-                    onHoverCell={setHoveredCell}
-                    onPaintCell={handlePaintCell}
-                    compact
-                  />
-                </div>
-
-                <div className="grid-canvas-wrap">
-                  <div className="duel-board-header">
-                    <div>
-                      <span className="badge badge-exploit">SARSA</span>
-                      <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 3 }}>
-                        {t.gridworld.algoSarsaDesc}
-                      </div>
-                    </div>
-                    <div
-                      className="mono"
-                      style={{ fontSize: 11.5, textAlign: 'right', whiteSpace: 'nowrap', flexShrink: 0 }}
-                    >
-                      <div>
-                        Ep <strong>{runtime.sarsaAgent.episode}</strong>
-                      </div>
-                      <div style={{ color: 'var(--ink-muted)' }}>
-                        R:{' '}
-                        {runtime.sarsaAgent.episodeHistory.length > 0
-                          ? runtime.sarsaAgent.episodeHistory[
-                              runtime.sarsaAgent.episodeHistory.length - 1
-                            ].totalReward.toFixed(0)
-                          : '—'}
-                      </div>
-                    </div>
-                  </div>
-                  <GridCanvas
-                    env={runtime.env}
-                    agent={runtime.sarsaAgent}
-                    renderTick={tick}
-                    layers={layers}
-                    activeBrush={activeBrush}
-                    accentColor="#0F766E"
-                    hoveredCell={hoveredCell}
-                    onHoverCell={setHoveredCell}
-                    onPaintCell={handlePaintCell}
-                    compact
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="grid-canvas-wrap">
-                <div className="duel-board-header">
-                  <span
-                    className={`badge ${singleAlgo === 'q-learning' ? 'badge-agent' : 'badge-exploit'}`}
+            {/* Unified Deep Optical Tactical Viewport */}
+            <div className="optical-viewport">
+              {/* Docked Live Map Painter Strip */}
+              <div className="grid-paint-dock">
+                <span className="optical-label" style={{ marginRight: 4 }}>
+                  <Paintbrush size={12} />
+                  {t.gridworld.brushesHeading}
+                </span>
+                {BRUSH_SPECS.map((b) => (
+                  <button
+                    key={b.type}
+                    type="button"
+                    className={`brush-btn ${activeBrush === b.type ? 'active' : ''}`}
+                    onClick={() => setActiveBrush(b.type)}
                   >
-                    {singleAlgo === 'q-learning' ? t.gridworld.algoQ : t.gridworld.algoSarsa}
-                  </span>
-                  <div className="control-group mono" style={{ fontSize: 12 }}>
-                    <span>
-                      {t.gridworld.statsEpisode}: <strong>{activeAgent.episode}</strong>
-                    </span>
-                    <span>
-                      {t.gridworld.statsSteps}: <strong>{activeAgent.totalSteps}</strong>
-                    </span>
+                    <span className="brush-swatch" style={{ background: b.swatch }} />
+                    {t.gridworld.brushes[b.type]}
+                  </button>
+                ))}
+              </div>
+
+              {/* Tactical Grid Board(s) */}
+              {mode === 'duel' ? (
+                <div className="grid-duel-boards">
+                  <div className="grid-arena-pane">
+                    <div className="duel-board-header">
+                      <div>
+                        <span className="badge badge-dark-agent">Q-Learning</span>
+                        <div style={{ fontSize: 11.5, color: '#94a3b8', marginTop: 4 }}>
+                          {t.gridworld.algoQDesc}
+                        </div>
+                      </div>
+                      <div
+                        className="mono"
+                        style={{
+                          fontSize: 11.5,
+                          textAlign: 'right',
+                          whiteSpace: 'nowrap',
+                          flexShrink: 0,
+                          color: '#cbd5e1',
+                        }}
+                      >
+                        <div>
+                          Ep <strong style={{ color: '#f8fafc' }}>{runtime.qAgent.episode}</strong>
+                        </div>
+                        <div style={{ color: '#38bdf8' }}>
+                          R:{' '}
+                          {runtime.qAgent.episodeHistory.length > 0
+                            ? runtime.qAgent.episodeHistory[
+                                runtime.qAgent.episodeHistory.length - 1
+                              ].totalReward.toFixed(0)
+                            : '—'}
+                        </div>
+                      </div>
+                    </div>
+                    <GridCanvas
+                      env={runtime.env}
+                      agent={runtime.qAgent}
+                      renderTick={tick}
+                      layers={layers}
+                      activeBrush={activeBrush}
+                      accentColor="#38BDF8"
+                      hoveredCell={hoveredCell}
+                      onHoverCell={setHoveredCell}
+                      onPaintCell={handlePaintCell}
+                      compact
+                    />
+                  </div>
+
+                  <div className="grid-arena-pane">
+                    <div className="duel-board-header">
+                      <div>
+                        <span className="badge badge-dark-exploit">SARSA</span>
+                        <div style={{ fontSize: 11.5, color: '#94a3b8', marginTop: 4 }}>
+                          {t.gridworld.algoSarsaDesc}
+                        </div>
+                      </div>
+                      <div
+                        className="mono"
+                        style={{
+                          fontSize: 11.5,
+                          textAlign: 'right',
+                          whiteSpace: 'nowrap',
+                          flexShrink: 0,
+                          color: '#cbd5e1',
+                        }}
+                      >
+                        <div>
+                          Ep{' '}
+                          <strong style={{ color: '#f8fafc' }}>{runtime.sarsaAgent.episode}</strong>
+                        </div>
+                        <div style={{ color: '#34d399' }}>
+                          R:{' '}
+                          {runtime.sarsaAgent.episodeHistory.length > 0
+                            ? runtime.sarsaAgent.episodeHistory[
+                                runtime.sarsaAgent.episodeHistory.length - 1
+                              ].totalReward.toFixed(0)
+                            : '—'}
+                        </div>
+                      </div>
+                    </div>
+                    <GridCanvas
+                      env={runtime.env}
+                      agent={runtime.sarsaAgent}
+                      renderTick={tick}
+                      layers={layers}
+                      activeBrush={activeBrush}
+                      accentColor="#34D399"
+                      hoveredCell={hoveredCell}
+                      onHoverCell={setHoveredCell}
+                      onPaintCell={handlePaintCell}
+                      compact
+                    />
                   </div>
                 </div>
-                <GridCanvas
-                  env={runtime.env}
-                  agent={activeAgent}
-                  renderTick={tick}
-                  layers={layers}
-                  activeBrush={activeBrush}
-                  accentColor={singleAlgo === 'q-learning' ? '#1D4ED8' : '#0F766E'}
-                  hoveredCell={hoveredCell}
-                  onHoverCell={setHoveredCell}
-                  onPaintCell={handlePaintCell}
-                />
+              ) : (
+                <div className="grid-arena-pane">
+                  <div className="duel-board-header">
+                    <span
+                      className={`badge ${
+                        singleAlgo === 'q-learning' ? 'badge-dark-agent' : 'badge-dark-exploit'
+                      }`}
+                    >
+                      {singleAlgo === 'q-learning' ? t.gridworld.algoQ : t.gridworld.algoSarsa}
+                    </span>
+                    <div className="control-group mono" style={{ fontSize: 12, color: '#cbd5e1' }}>
+                      <span>
+                        {t.gridworld.statsEpisode}:{' '}
+                        <strong style={{ color: '#f8fafc' }}>{activeAgent.episode}</strong>
+                      </span>
+                      <span>
+                        {t.gridworld.statsSteps}:{' '}
+                        <strong style={{ color: '#f8fafc' }}>{activeAgent.totalSteps}</strong>
+                      </span>
+                    </div>
+                  </div>
+                  <GridCanvas
+                    env={runtime.env}
+                    agent={activeAgent}
+                    renderTick={tick}
+                    layers={layers}
+                    activeBrush={activeBrush}
+                    accentColor={singleAlgo === 'q-learning' ? '#38BDF8' : '#34D399'}
+                    hoveredCell={hoveredCell}
+                    onHoverCell={setHoveredCell}
+                    onPaintCell={handlePaintCell}
+                  />
+                </div>
+              )}
+
+              {/* Docked X-Ray Layer Controls */}
+              <div className="layer-dock">
+                <div className="layer-toggles">
+                  <span className="optical-label" style={{ marginRight: 2 }}>
+                    <Layers size={12} />
+                    {t.gridworld.layersHeading}
+                  </span>
+                  {(
+                    [
+                      ['heatmap', t.gridworld.layerHeatmap],
+                      ['qTriangles', t.gridworld.layerQTriangles],
+                      ['arrows', t.gridworld.layerArrows],
+                      ['ripples', t.gridworld.layerRipples],
+                      ['greedyPath', t.gridworld.layerGreedyPath],
+                    ] as [keyof GridLayerOptions, string][]
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      className={`layer-chip ${layers[key] ? 'on' : ''}`}
+                      onClick={() => toggleLayer(key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            )}
-
-            {/* Visual X-Ray Layer Toggles */}
-            <div className="layer-toggles">
-              <span
-                style={{
-                  fontSize: 12,
-                  fontWeight: 700,
-                  color: 'var(--ink-secondary)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                }}
-              >
-                <Layers size={13} />
-                {t.gridworld.layersHeading}:
-              </span>
-              {(
-                [
-                  ['heatmap', t.gridworld.layerHeatmap],
-                  ['qTriangles', t.gridworld.layerQTriangles],
-                  ['arrows', t.gridworld.layerArrows],
-                  ['ripples', t.gridworld.layerRipples],
-                  ['greedyPath', t.gridworld.layerGreedyPath],
-                ] as [keyof GridLayerOptions, string][]
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`layer-chip ${layers[key] ? 'on' : ''}`}
-                  onClick={() => toggleLayer(key)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            <div style={{ marginTop: 8, fontSize: 11.5, color: 'var(--ink-muted)' }}>
-              {t.gridworld.paintHint} {mode === 'duel' ? t.gridworld.duelNotice : ''}
             </div>
           </div>
 
-          {/* Learning Curve Chart */}
-          <div className="panel">
+          {/* Oscilloscope Learning Curve */}
+          <div className="panel panel-tight">
             <LineChart
               title={`${t.gridworld.chartReturn} (${t.gridworld.chartMovingAvg})`}
               series={chartSeries}
@@ -632,15 +639,18 @@ export const GridWorldLab: React.FC = () => {
               </h3>
             </div>
             <div className="experiment-list">
-              {(['cliffDuel', 'shortSighted', 'farSighted', 'windyBridge'] as const).map((key) => (
+              {expKeys.map((key, i) => (
                 <button
                   key={key}
                   type="button"
                   className={`experiment-btn ${activeExperiment === key ? 'active' : ''}`}
                   onClick={() => applyExperiment(key)}
                 >
-                  <span>{t.gridworld.experiments[key].label}</span>
-                  <Play size={13} />
+                  <span className="experiment-btn-left">
+                    <span className="experiment-idx">0{i + 1}</span>
+                    <span>{t.gridworld.experiments[key].label}</span>
+                  </span>
+                  <ArrowRight size={13} />
                 </button>
               ))}
             </div>

@@ -13,8 +13,8 @@ export const CartPoleCanvas: React.FC<CartPoleCanvasProps> = ({ telemetry }) => 
   const prevXRef = useRef(telemetry.state.x);
   const prevEpRef = useRef(telemetry.episode);
 
-  const W = 640;
-  const H = 290;
+  const W = 660;
+  const H = 304;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -37,84 +37,99 @@ export const CartPoleCanvas: React.FC<CartPoleCanvasProps> = ({ telemetry }) => 
     wheelAngleRef.current += dx * 6.5;
     prevXRef.current = x;
 
-    const trackY = 228;
-    const trackLeft = 56;
-    const trackRight = W - 56;
+    const trackY = 236;
+    const trackLeft = 58;
+    const trackRight = W - 58;
     const trackW = trackRight - trackLeft;
     const pxPerMeter = trackW / (xThreshold * 2);
     const cartX = W / 2 + x * pxPerMeter;
-    const cartW = 68;
+    const cartW = 72;
     const cartH = 30;
-    const cartY = trackY - cartH / 2 - 9;
+    const cartY = trackY - cartH / 2 - 10;
 
-    const polePx = 128;
+    const polePx = 132;
     const pivotX = cartX;
     const pivotY = cartY - cartH / 2 + 4;
     const tipX = pivotX + Math.sin(theta) * polePx;
     const tipY = pivotY - Math.cos(theta) * polePx;
 
     tipTrailRef.current.push({ x: tipX, y: tipY });
-    if (tipTrailRef.current.length > 26) tipTrailRef.current.shift();
+    if (tipTrailRef.current.length > 30) tipTrailRef.current.shift();
 
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    // Paper canvas background
-    ctx.fillStyle = '#FAF8F4';
+    // Deep obsidian optical chamber backdrop
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, '#111620');
+    bgGrad.addColorStop(1, '#0A0D13');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle dynamic spotlight tracking the cart
+    const spot = ctx.createRadialGradient(cartX, pivotY - 20, 12, cartX, pivotY - 20, 190);
+    spot.addColorStop(0, 'rgba(56, 189, 248, 0.08)');
+    spot.addColorStop(1, 'rgba(10, 13, 19, 0)');
+    ctx.fillStyle = spot;
     ctx.fillRect(0, 0, W, H);
 
     // Subtle danger boundary zones at left/right track ends
-    ctx.fillStyle = 'rgba(225, 29, 72, 0.05)';
+    ctx.fillStyle = 'rgba(244, 63, 94, 0.08)';
     ctx.fillRect(0, 0, trackLeft, H);
     ctx.fillRect(trackRight, 0, W - trackRight, H);
 
-    // Vertical boundary guides
-    ctx.strokeStyle = 'rgba(225, 29, 72, 0.35)';
+    // Vertical boundary lasers
+    ctx.strokeStyle = 'rgba(244, 63, 94, 0.42)';
     ctx.setLineDash([4, 4]);
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(trackLeft, 34);
+    ctx.moveTo(trackLeft, 36);
     ctx.lineTo(trackLeft, trackY + 14);
-    ctx.moveTo(trackRight, 34);
+    ctx.moveTo(trackRight, 36);
     ctx.lineTo(trackRight, trackY + 14);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Center line
-    ctx.strokeStyle = '#E5E0D5';
+    // Center reference axis
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(W / 2, 42);
     ctx.lineTo(W / 2, trackY);
     ctx.stroke();
 
-    // Precision engineering rail
-    ctx.strokeStyle = '#C8C0B2';
-    ctx.lineWidth = 4;
-    ctx.lineCap = 'round';
+    // Precision metallic rail
+    const railGrad = ctx.createLinearGradient(0, trackY - 2, 0, trackY + 3);
+    railGrad.addColorStop(0, '#64748B');
+    railGrad.addColorStop(0.5, '#334155');
+    railGrad.addColorStop(1, '#1E293B');
+    ctx.fillStyle = railGrad;
     ctx.beginPath();
-    ctx.moveTo(trackLeft - 14, trackY);
-    ctx.lineTo(trackRight + 14, trackY);
-    ctx.stroke();
+    ctx.roundRect(trackLeft - 14, trackY - 2, trackW + 28, 5, 2.5);
+    ctx.fill();
 
-    // Ruler ticks along track
-    ctx.fillStyle = '#8A8277';
+    // Millimeter & meter ruler ticks
+    ctx.fillStyle = '#64748B';
     ctx.font = '10px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
-    for (let m = -2; m <= 2; m++) {
+    for (let m = -2.0; m <= 2.01; m += 0.5) {
       const tx = W / 2 + m * pxPerMeter;
-      ctx.strokeStyle = '#B8B0A4';
-      ctx.lineWidth = 1.2;
+      const isWhole = Math.abs(m - Math.round(m)) < 0.01;
+      ctx.strokeStyle = isWhole ? 'rgba(148, 163, 184, 0.45)' : 'rgba(148, 163, 184, 0.18)';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(tx, trackY + 3);
-      ctx.lineTo(tx, trackY + 10);
+      ctx.moveTo(tx, trackY + 4);
+      ctx.lineTo(tx, trackY + (isWhole ? 11 : 7));
       ctx.stroke();
-      ctx.fillText(`${m === 0 ? '0' : `${m > 0 ? '+' : ''}${m}m`}`, tx, trackY + 23);
+      if (isWhole) {
+        const label = m === 0 ? '0' : `${m > 0 ? '+' : ''}${Math.round(m)}m`;
+        ctx.fillText(label, tx, trackY + 24);
+      }
     }
 
-    // ±12° Balance Protractor Arc centered at pivot
+    // Etched ±12° Protractor Arc centered on pivot
     const angleRatio = Math.min(1, Math.abs(theta) / thetaThresholdRad);
-    const arcR = 54;
+    const arcR = 58;
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(pivotX, pivotY);
@@ -128,24 +143,34 @@ export const CartPoleCanvas: React.FC<CartPoleCanvasProps> = ({ telemetry }) => 
     ctx.closePath();
     ctx.fillStyle =
       angleRatio < 0.55
-        ? 'rgba(15, 118, 110, 0.09)'
+        ? 'rgba(16, 185, 129, 0.11)'
         : angleRatio < 0.82
-          ? 'rgba(245, 158, 11, 0.14)'
-          : 'rgba(225, 29, 72, 0.16)';
+          ? 'rgba(245, 158, 11, 0.16)'
+          : 'rgba(244, 63, 94, 0.22)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(28, 25, 23, 0.18)';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
     ctx.lineWidth = 1;
     ctx.stroke();
+
+    // Vertical 0° hairline inside protractor
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    ctx.setLineDash([2, 2]);
+    ctx.beginPath();
+    ctx.moveTo(pivotX, pivotY);
+    ctx.lineTo(pivotX, pivotY - arcR - 6);
+    ctx.stroke();
+    ctx.setLineDash([]);
     ctx.restore();
 
-    // Pole tip motion trail
+    // Glowing Comet Motion Trail of Pole Tip
     if (tipTrailRef.current.length > 2) {
       for (let i = 1; i < tipTrailRef.current.length; i++) {
         const p0 = tipTrailRef.current[i - 1];
         const p1 = tipTrailRef.current[i];
-        const alpha = (i / tipTrailRef.current.length) * 0.4;
-        ctx.strokeStyle = `rgba(15, 118, 110, ${alpha.toFixed(2)})`;
-        ctx.lineWidth = 2.4;
+        const ratio = i / tipTrailRef.current.length;
+        ctx.strokeStyle = `rgba(52, 211, 153, ${(ratio * 0.55).toFixed(2)})`;
+        ctx.lineWidth = 1.2 + ratio * 2.2;
+        ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(p0.x, p0.y);
         ctx.lineTo(p1.x, p1.y);
@@ -153,89 +178,152 @@ export const CartPoleCanvas: React.FC<CartPoleCanvasProps> = ({ telemetry }) => 
       }
     }
 
-    // Thrust Force Vector Arrow (shows which direction the neural net pushed!)
+    // Aerodynamic Directional Thrust Plume
     const pushDir = telemetry.action === 1 ? 1 : -1;
-    const thrustColor = telemetry.wasExploration ? '#D97706' : '#0F766E';
+    const thrustColor = telemetry.wasExploration ? '#FBBF24' : '#34D399';
     const arrowStartX = cartX + pushDir * (cartW / 2 + 5);
-    const arrowEndX = arrowStartX + pushDir * 28;
+    const arrowEndX = arrowStartX + pushDir * 30;
+
+    // Soft thrust glow
+    const plume = ctx.createLinearGradient(arrowStartX, cartY, arrowEndX + pushDir * 8, cartY);
+    plume.addColorStop(0, telemetry.wasExploration ? 'rgba(251, 191, 36, 0.45)' : 'rgba(52, 211, 153, 0.45)');
+    plume.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = plume;
+    ctx.beginPath();
+    ctx.moveTo(arrowStartX, cartY - 7);
+    ctx.lineTo(arrowEndX + pushDir * 10, cartY);
+    ctx.lineTo(arrowStartX, cartY + 7);
+    ctx.closePath();
+    ctx.fill();
+
     ctx.strokeStyle = thrustColor;
     ctx.fillStyle = thrustColor;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.6;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(arrowStartX, cartY);
     ctx.lineTo(arrowEndX, cartY);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(arrowEndX + pushDir * 3, cartY);
-    ctx.lineTo(arrowEndX - pushDir * 6, cartY - 5.5);
-    ctx.lineTo(arrowEndX - pushDir * 6, cartY + 5.5);
+    ctx.moveTo(arrowEndX + pushDir * 4, cartY);
+    ctx.lineTo(arrowEndX - pushDir * 5, cartY - 5);
+    ctx.lineTo(arrowEndX - pushDir * 5, cartY + 5);
     ctx.closePath();
     ctx.fill();
 
-    // Cart wheels
+    // Ground contact shadow beneath cart
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(cartX, trackY + 2, cartW * 0.55, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Machined spoked wheels
     const drawWheel = (wx: number) => {
-      const wy = trackY - 7;
+      const wy = trackY - 8;
       ctx.beginPath();
-      ctx.arc(wx, wy, 7, 0, Math.PI * 2);
-      ctx.fillStyle = '#292524';
+      ctx.arc(wx, wy, 7.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#0F172A';
       ctx.fill();
-      ctx.strokeStyle = '#FAF8F4';
-      ctx.lineWidth = 1.4;
-      const sx = Math.cos(wheelAngleRef.current) * 4.5;
-      const sy = Math.sin(wheelAngleRef.current) * 4.5;
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      const sx = Math.cos(wheelAngleRef.current) * 5;
+      const sy = Math.sin(wheelAngleRef.current) * 5;
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
       ctx.moveTo(wx - sx, wy - sy);
       ctx.lineTo(wx + sx, wy + sy);
       ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(wx, wy, 2, 0, Math.PI * 2);
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fill();
     };
-    drawWheel(cartX - 20);
-    drawWheel(cartX + 20);
+    drawWheel(cartX - 21);
+    drawWheel(cartX + 21);
 
-    // Cart Chassis
-    ctx.fillStyle = '#1C1917';
+    // Machined Brushed Aluminum / Slate Cart Chassis
+    const cartGrad = ctx.createLinearGradient(cartX, cartY - cartH / 2, cartX, cartY + cartH / 2);
+    cartGrad.addColorStop(0, '#3B4558');
+    cartGrad.addColorStop(0.5, '#242B38');
+    cartGrad.addColorStop(1, '#151A23');
+    ctx.fillStyle = cartGrad;
     ctx.beginPath();
-    ctx.roundRect(cartX - cartW / 2, cartY - cartH / 2, cartW, cartH, 7);
+    ctx.roundRect(cartX - cartW / 2, cartY - cartH / 2, cartW, cartH, 8);
     ctx.fill();
-    // Subtle top metallic highlight
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fillRect(cartX - cartW / 2 + 6, cartY - cartH / 2 + 3, cartW - 12, 3);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
 
-    // Pole Shaft
+    // Glowing status LED strip embedded on cart front
+    ctx.fillStyle = thrustColor;
+    ctx.beginPath();
+    ctx.roundRect(cartX - 16, cartY + 2, 32, 3, 1.5);
+    ctx.fill();
+
+    // Luminous Pole Shaft
     const poleColor =
-      angleRatio < 0.55 ? '#0F766E' : angleRatio < 0.82 ? '#D97706' : '#E11D48';
-    ctx.strokeStyle = poleColor;
-    ctx.lineWidth = 8.5;
+      angleRatio < 0.55 ? '#10B981' : angleRatio < 0.82 ? '#F59E0B' : '#F43F5E';
+    const poleGlow =
+      angleRatio < 0.55
+        ? 'rgba(52, 211, 153, 0.32)'
+        : angleRatio < 0.82
+          ? 'rgba(251, 191, 36, 0.35)'
+          : 'rgba(251, 113, 133, 0.42)';
+
+    // Subtle outer glow on pole
+    ctx.strokeStyle = poleGlow;
+    ctx.lineWidth = 14;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(pivotX, pivotY);
     ctx.lineTo(tipX, tipY);
     ctx.stroke();
 
-    // Inner bright pole highlight
-    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-    ctx.lineWidth = 2;
+    // Main shaft
+    ctx.strokeStyle = poleColor;
+    ctx.lineWidth = 7.5;
     ctx.beginPath();
     ctx.moveTo(pivotX, pivotY);
     ctx.lineTo(tipX, tipY);
     ctx.stroke();
 
-    // Pivot pin
+    // Specular metallic highlight ridge
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.arc(pivotX, pivotY, 6, 0, Math.PI * 2);
-    ctx.fillStyle = '#FAF8F4';
-    ctx.fill();
-    ctx.lineWidth = 2.4;
-    ctx.strokeStyle = '#1C1917';
+    ctx.moveTo(pivotX, pivotY);
+    ctx.lineTo(tipX, tipY);
     ctx.stroke();
 
-    // Pole tip mass
+    // Pivot hub
     ctx.beginPath();
-    ctx.arc(tipX, tipY, 5.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#1C1917';
+    ctx.arc(pivotX, pivotY, 6.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#E2E8F0';
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#0F172A';
+    ctx.stroke();
+
+    // Glowing pole tip beacon
+    const tipGlow = ctx.createRadialGradient(tipX, tipY, 2, tipX, tipY, 15);
+    tipGlow.addColorStop(0, poleGlow);
+    tipGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = tipGlow;
+    ctx.beginPath();
+    ctx.arc(tipX, tipY, 15, 0, Math.PI * 2);
     ctx.fill();
 
-    // Interactive Wind / Poke Impulse Graphic
+    ctx.beginPath();
+    ctx.arc(tipX, tipY, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fill();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = poleColor;
+    ctx.stroke();
+
+    // Interactive Wind / Poke Shockwave Graphic
     if (Math.abs(telemetry.lastImpulse) > 0.06) {
       const dir = telemetry.lastImpulse > 0 ? 1 : -1;
       const alpha = Math.min(1, Math.abs(telemetry.lastImpulse));
@@ -243,11 +331,11 @@ export const CartPoleCanvas: React.FC<CartPoleCanvasProps> = ({ telemetry }) => 
       const midY = (pivotY + tipY) / 2;
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.strokeStyle = '#D97706';
-      ctx.fillStyle = '#D97706';
-      ctx.lineWidth = 3;
-      const startX = midX - dir * 56;
-      const endX = midX - dir * 12;
+      ctx.strokeStyle = '#FBBF24';
+      ctx.fillStyle = '#FBBF24';
+      ctx.lineWidth = 2.8;
+      const startX = midX - dir * 58;
+      const endX = midX - dir * 14;
       ctx.beginPath();
       ctx.moveTo(startX, midY);
       ctx.lineTo(endX, midY);
@@ -260,34 +348,34 @@ export const CartPoleCanvas: React.FC<CartPoleCanvasProps> = ({ telemetry }) => 
       ctx.fill();
       ctx.font = '700 11px "JetBrains Mono", monospace';
       ctx.textAlign = dir > 0 ? 'right' : 'left';
-      ctx.fillText('POKE!', startX - dir * 6, midY + 4);
+      ctx.fillText('IMPULSE', startX - dir * 7, midY + 4);
       ctx.restore();
     }
 
-    // Top-left live telemetry HUD
+    // Top-left live optical HUD
     const deg = (theta * 180) / Math.PI;
-    ctx.fillStyle = '#57534E';
+    ctx.fillStyle = '#94A3B8';
     ctx.font = '600 11px "JetBrains Mono", monospace';
     ctx.textAlign = 'left';
-    ctx.fillText(`θ = ${deg >= 0 ? '+' : ''}${deg.toFixed(1)}°`, 16, 22);
-    ctx.fillText(`x = ${x >= 0 ? '+' : ''}${x.toFixed(2)}m`, 112, 22);
+    ctx.fillText(`θ ${deg >= 0 ? '+' : ''}${deg.toFixed(1)}°`, 16, 24);
+    ctx.fillText(`x ${x >= 0 ? '+' : ''}${x.toFixed(2)}m`, 108, 24);
 
-    // Top-right survival progress bar
-    const barW = 140;
+    // Top-right survival progress meter
+    const barW = 144;
     const barX = W - barW - 16;
-    const barY = 12;
+    const barY = 14;
     const prog = Math.min(1, telemetry.currentEpSteps / maxSteps);
-    ctx.fillStyle = '#E8E3D9';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
     ctx.beginPath();
-    ctx.roundRect(barX, barY, barW, 10, 5);
+    ctx.roundRect(barX, barY, barW, 8, 4);
     ctx.fill();
-    ctx.fillStyle = prog >= 0.4 ? '#0F766E' : '#1D4ED8';
+    ctx.fillStyle = prog >= 0.4 ? '#34D399' : '#38BDF8';
     ctx.beginPath();
-    ctx.roundRect(barX, barY, Math.max(4, barW * prog), 10, 5);
+    ctx.roundRect(barX, barY, Math.max(4, barW * prog), 8, 4);
     ctx.fill();
-    ctx.fillStyle = '#57534E';
+    ctx.fillStyle = '#CBD5E1';
     ctx.textAlign = 'right';
-    ctx.fillText(`${telemetry.currentEpSteps} / ${maxSteps}`, barX - 8, 21);
+    ctx.fillText(`${telemetry.currentEpSteps} / ${maxSteps}`, barX - 10, 22);
 
     ctx.restore();
   }, [telemetry]);
